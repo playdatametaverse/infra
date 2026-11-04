@@ -1,0 +1,63 @@
+{
+  "source": "C:/third-project/aws/aws-platform/platform",
+  "source_commit": "682b5db04d4b235bf0e1ddd201eadcceb2b3b03b",
+  "imported_on": "2026-11-04",
+  "files": [
+    {
+      "path": "roles/kafka/defaults/main.yml",
+      "sha256": "3f869ec1c9ca6a7511facfdabec7319e1d6dae566d6048b8255bad51ec88d582"
+    },
+    {
+      "path": "roles/kafka/meta/main.yml",
+      "sha256": "1dc7d0231dee9ee589e6f74e18af31edab92985ad10d3803ea09650424c79d3b"
+    },
+    {
+      "path": "roles/kafka/tasks/main.yml",
+      "sha256": "f2640de5946a634468334da0ee93a66ff1271e749be005cd8ca38cbb6a2e9f20"
+    },
+    {
+      "path": "roles/kafka/tasks/verify.yml",
+      "sha256": "6a437932fb4cee53b79215e5676121791bbafd90f5f48c6a82667bc45d9e91dd"
+    },
+    {
+      "path": "roles/kafka/templates/kafka.service.j2",
+      "sha256": "d97831ac8df9da0e2d575b9db611c7a637d4102fe433237bce8b3bbb3c31b3b8"
+    },
+    {
+      "path": "roles/kafka/templates/log4j2.yaml.j2",
+      "sha256": "a72824b8650a5a2b8067854c6c5b7c16d61ad744af3e47a1245005dd21737b12"
+    },
+    {
+      "path": "roles/kafka/templates/server.properties.j2",
+      "sha256": "f0b7bc1268688600bb46d1242db6bdf49856897bce58a9ce5ca3c8bf90345633"
+    },
+    {
+      "path": "roles/java/defaults/main.yml",
+      "sha256": "a362e08e20de6b7d7e79bd21043e059f93d874913ea1f7b35686f7b1fe590784"
+    },
+    {
+      "path": "roles/java/tasks/main.yml",
+      "sha256": "799bfd4103b4dcd804edeadf9b626cbdeb9c4bd786ac896ec55d25760342cc57"
+    },
+    {
+      "path": "roles/java/vars/amazon.yml",
+      "sha256": "6f39ae1240df6d965e04e7bb15d37efa8dd3b1c4c1cd1d1436912342b6e305ee"
+    },
+    {
+      "path": "roles/java/vars/ubuntu.yml",
+      "sha256": "35a76b2725018bdf4d0b31b9c234c2bc221fe08ac66c949c8d6f336e58830cf0"
+    },
+    {
+      "path": "roles/pkg/tasks/apt_repo.yml",
+      "sha256": "440240e8b8e2c30c777df6ceb1c32973463144e74fe445c8ca50501d677a9a60"
+    },
+    {
+      "path": "roles/pkg/tasks/install.yml",
+      "sha256": "314e82c37e3f6ec347aa71018de361885bfb77a0d94423c37220ac305b0596f2"
+    },
+    {
+      "path": "requirements.txt",
+      "sha256": "7e31e1b196aec407943d1b1fce6bf195d189038fb1325ff7566b96bcd3505fc4"
+    }
+  ]
+}

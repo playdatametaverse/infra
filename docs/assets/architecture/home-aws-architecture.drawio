@@ -1,0 +1,253 @@
+<?xml version='1.0' encoding='utf-8'?>
+<mxfile host="app.diagrams.net" agent="architecture-preview">
+  <diagram id="overview" name="전체 구성">
+    <mxGraphModel dx="1500" dy="1660" grid="1" gridSize="10" page="1" pageWidth="1500" pageHeight="1660" background="#FFFFFF">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="home" value="" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fontFamily=Malgun Gothic;fontSize=23;fontStyle=1;fontColor=#172B45;fillColor=#F7FAFE;strokeColor=#C5D7EC;strokeWidth=2;container=1;collapsible=0;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="40" y="180" width="680" height="1395" />
+        </mxCell>
+        <mxCell id="aws" value="" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fontFamily=Malgun Gothic;fontSize=23;fontStyle=1;fontColor=#172B45;fillColor=#FFFBF5;strokeColor=#E8D5BB;strokeWidth=2;container=1;collapsible=0;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="780" y="180" width="680" height="1395" />
+        </mxCell>
+        <mxCell id="apps" value="" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fontFamily=Malgun Gothic;fontSize=23;fontStyle=1;fontColor=#172B45;fillColor=#FFFFFF;strokeColor=#B4CCE7;strokeWidth=2;container=1;collapsible=0;" vertex="1" parent="home">
+          <mxGeometry as="geometry" x="90" y="150" width="510" height="225" />
+        </mxCell>
+        <mxCell id="move" value="이동 서버" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fontFamily=Malgun Gothic;fontSize=20;fontStyle=1;fontColor=#172B45;fillColor=#EDF4FD;strokeColor=#A9C7E9;strokeWidth=2;" vertex="1" parent="apps">
+          <mxGeometry as="geometry" x="20" y="80" width="135" height="60" />
+        </mxCell>
+        <mxCell id="service" value="서비스 서버" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fontFamily=Malgun Gothic;fontSize=20;fontStyle=1;fontColor=#172B45;fillColor=#EDF4FD;strokeColor=#A9C7E9;strokeWidth=2;" vertex="1" parent="apps">
+          <mxGeometry as="geometry" x="185" y="80" width="135" height="60" />
+        </mxCell>
+        <mxCell id="ad" value="광고 서버" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fontFamily=Malgun Gothic;fontSize=20;fontStyle=1;fontColor=#172B45;fillColor=#EDF4FD;strokeColor=#A9C7E9;strokeWidth=2;" vertex="1" parent="apps">
+          <mxGeometry as="geometry" x="350" y="80" width="140" height="60" />
+        </mxCell>
+        <mxCell id="domains" value="bootcamp · 광고 도메인" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fontFamily=Malgun Gothic;fontSize=21;fontStyle=1;fontColor=#172B45;fillColor=#FFFFFF;strokeColor=#E1C59F;strokeWidth=2;" vertex="1" parent="aws">
+          <mxGeometry as="geometry" x="200" y="120" width="340" height="60" />
+        </mxCell>
+        <mxCell id="nginx" value="Nginx EC2&lt;br&gt;&lt;font style=&quot;font-size:16px;font-weight:normal&quot;&gt;1대 · 도메인 / API 경로 분기&lt;/font&gt;" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fontFamily=Malgun Gothic;fontSize=23;fontStyle=1;fontColor=#172B45;fillColor=#FFF0DB;strokeColor=#DDB47B;strokeWidth=2;" vertex="1" parent="aws">
+          <mxGeometry as="geometry" x="200" y="225" width="340" height="80" />
+        </mxCell>
+        <mxCell id="cluster" value="" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fontFamily=Malgun Gothic;fontSize=23;fontStyle=1;fontColor=#172B45;fillColor=#FFFFFF;strokeColor=#B4CCE7;strokeWidth=2;container=1;collapsible=0;" vertex="1" parent="home">
+          <mxGeometry as="geometry" x="90" y="480" width="510" height="330" />
+        </mxCell>
+        <mxCell id="kafka" value="Kafka 클러스터&lt;br&gt;&lt;font style=&quot;font-size:16px;font-weight:normal&quot;&gt;Kafka Connector 포함&lt;/font&gt;" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fontFamily=Malgun Gothic;fontSize=23;fontStyle=1;fontColor=#172B45;fillColor=#EAF2FE;strokeColor=#96B8E2;strokeWidth=2;" vertex="1" parent="cluster">
+          <mxGeometry as="geometry" x="55" y="95" width="400" height="80" />
+        </mxCell>
+        <mxCell id="pg" value="PostgreSQL 클러스터" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fontFamily=Malgun Gothic;fontSize=23;fontStyle=1;fontColor=#172B45;fillColor=#EAF2FE;strokeColor=#96B8E2;strokeWidth=2;" vertex="1" parent="cluster">
+          <mxGeometry as="geometry" x="55" y="245" width="400" height="65" />
+        </mxCell>
+        <mxCell id="compute" value="" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fontFamily=Malgun Gothic;fontSize=23;fontStyle=1;fontColor=#172B45;fillColor=#FFFFFF;strokeColor=#E1C59F;strokeWidth=2;container=1;collapsible=0;" vertex="1" parent="aws">
+          <mxGeometry as="geometry" x="45" y="380" width="590" height="295" />
+        </mxCell>
+        <mxCell id="master" value="마스터 1대" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fontFamily=Malgun Gothic;fontSize=22;fontStyle=1;fontColor=#172B45;fillColor=#FFF5E8;strokeColor=#E2C296;strokeWidth=2;" vertex="1" parent="compute">
+          <mxGeometry as="geometry" x="25" y="90" width="235" height="65" />
+        </mxCell>
+        <mxCell id="workers" value="워커 3대" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fontFamily=Malgun Gothic;fontSize=22;fontStyle=1;fontColor=#172B45;fillColor=#FFF5E8;strokeColor=#E2C296;strokeWidth=2;" vertex="1" parent="compute">
+          <mxGeometry as="geometry" x="335" y="90" width="230" height="65" />
+        </mxCell>
+        <mxCell id="spark" value="Spark 클러스터 3대&lt;br&gt;&lt;font style=&quot;font-size:16px;font-weight:normal&quot;&gt;Kafka 수신 · S3 저장 · 가공&lt;/font&gt;" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fontFamily=Malgun Gothic;fontSize=23;fontStyle=1;fontColor=#172B45;fillColor=#FFF0DB;strokeColor=#DDB47B;strokeWidth=2;" vertex="1" parent="compute">
+          <mxGeometry as="geometry" x="155" y="195" width="340" height="80" />
+        </mxCell>
+        <mxCell id="s3" value="" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fontFamily=Malgun Gothic;fontSize=23;fontStyle=1;fontColor=#172B45;fillColor=#FFFFFF;strokeColor=#B7D6C6;strokeWidth=2;container=1;collapsible=0;" vertex="1" parent="aws">
+          <mxGeometry as="geometry" x="45" y="720" width="590" height="425" />
+        </mxCell>
+        <mxCell id="bronze" value="Bronze&lt;br&gt;&lt;font style=&quot;font-size:16px;font-weight:normal&quot;&gt;원본 데이터&lt;/font&gt;" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fontFamily=Malgun Gothic;fontSize=22;fontStyle=1;fontColor=#172B45;fillColor=#EDF8F1;strokeColor=#A8CDB9;strokeWidth=2;" vertex="1" parent="s3">
+          <mxGeometry as="geometry" x="155" y="60" width="340" height="65" />
+        </mxCell>
+        <mxCell id="silver" value="Silver&lt;br&gt;&lt;font style=&quot;font-size:16px;font-weight:normal&quot;&gt;가공 데이터&lt;/font&gt;" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fontFamily=Malgun Gothic;fontSize=22;fontStyle=1;fontColor=#172B45;fillColor=#EDF8F1;strokeColor=#A8CDB9;strokeWidth=2;" vertex="1" parent="s3">
+          <mxGeometry as="geometry" x="155" y="190" width="340" height="65" />
+        </mxCell>
+        <mxCell id="gold" value="Gold&lt;br&gt;&lt;font style=&quot;font-size:16px;font-weight:normal&quot;&gt;최종 가공 데이터&lt;/font&gt;" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fontFamily=Malgun Gothic;fontSize=22;fontStyle=1;fontColor=#172B45;fillColor=#EDF8F1;strokeColor=#A8CDB9;strokeWidth=2;" vertex="1" parent="s3">
+          <mxGeometry as="geometry" x="155" y="320" width="340" height="65" />
+        </mxCell>
+        <mxCell id="point" value="포인트 동기화 PC&lt;br&gt;&lt;font style=&quot;font-size:16px;font-weight:normal&quot;&gt;1대 · 게임 / 광고 포인트 동기화&lt;/font&gt;" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fontFamily=Malgun Gothic;fontSize=23;fontStyle=1;fontColor=#172B45;fillColor=#FFFFFF;strokeColor=#A9C7E9;strokeWidth=2;" vertex="1" parent="home">
+          <mxGeometry as="geometry" x="145" y="940" width="400" height="90" />
+        </mxCell>
+        <mxCell id="monitor" value="모니터링 · Jenkins PC 1대" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fontFamily=Malgun Gothic;fontSize=23;fontStyle=1;fontColor=#172B45;fillColor=#EEF2F7;strokeColor=#BFCBD9;strokeWidth=2;align=left;verticalAlign=top;spacingLeft=25;spacingTop=12;" vertex="1" parent="home">
+          <mxGeometry as="geometry" x="90" y="1220" width="510" height="140" />
+        </mxCell>
+        <mxCell id="bastion" value="배스천 EC2 1대" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fontFamily=Malgun Gothic;fontSize=23;fontStyle=1;fontColor=#172B45;fillColor=#F6F1E9;strokeColor=#D9C9B3;strokeWidth=2;align=left;verticalAlign=top;spacingLeft=25;spacingTop=12;" vertex="1" parent="aws">
+          <mxGeometry as="geometry" x="45" y="1220" width="590" height="140" />
+        </mxCell>
+        <mxCell id="app-ms" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeWidth=2.4;strokeColor=#526A85;startArrow=block;endArrow=block;endFill=1;startFill=1;exitX=1.0;exitY=0.5;entryX=0.0;entryY=0.5;" edge="1" source="move" target="service" parent="apps">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="app-sa" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeWidth=2.4;strokeColor=#526A85;startArrow=block;endArrow=block;endFill=1;startFill=1;exitX=1.0;exitY=0.5;entryX=0.0;entryY=0.5;" edge="1" source="service" target="ad" parent="apps">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="app-ma" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeWidth=2.4;strokeColor=#526A85;startArrow=block;endArrow=block;endFill=1;startFill=1;exitX=0.4962962962962963;exitY=1.0;entryX=0.5;entryY=1.0;" edge="1" source="move" target="ad" parent="apps">
+          <mxGeometry as="geometry" relative="1">
+            <Array as="points">
+              <mxPoint x="87" y="165" />
+              <mxPoint x="420" y="165" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="domain-nginx" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeWidth=2.4;strokeColor=#B96714;startArrow=block;endArrow=block;endFill=1;startFill=1;exitX=0.5;exitY=1.0;entryX=0.5;entryY=0.0;" edge="1" source="domains" target="nginx" parent="aws">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="nginx-apps" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeWidth=2.4;strokeColor=#245DA8;startArrow=block;endArrow=block;endFill=1;startFill=1;exitX=1.0;exitY=0.5111111111111111;entryX=0.0;entryY=0.5;" edge="1" source="apps" target="nginx" parent="1">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="producer" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeWidth=2.4;strokeColor=#245DA8;startArrow=none;endArrow=block;endFill=1;startFill=1;exitX=0.8235294117647058;exitY=1.0;entryX=0.9125;entryY=0.0;" edge="1" source="apps" target="kafka" parent="home">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="kafka-pg" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeWidth=2.4;strokeColor=#245DA8;startArrow=block;endArrow=block;endFill=1;startFill=1;exitX=0.5;exitY=1.0;entryX=0.5;entryY=0.0;" edge="1" source="kafka" target="pg" parent="cluster">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="apps-db" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeWidth=2.4;strokeColor=#245DA8;startArrow=block;endArrow=block;endFill=1;startFill=1;exitX=0.0;exitY=0.5333333333333333;entryX=0.0;entryY=0.5076923076923077;" edge="1" source="apps" target="pg" parent="home">
+          <mxGeometry as="geometry" relative="1">
+            <Array as="points">
+              <mxPoint x="45" y="270" />
+              <mxPoint x="45" y="758" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="kafka-spark" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeWidth=2.4;strokeColor=#245DA8;startArrow=block;endArrow=block;endFill=1;startFill=1;exitX=1.0;exitY=0.5;entryX=0.0;entryY=0.5;" edge="1" source="kafka" target="spark" parent="1">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="spark-bronze" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeWidth=2.4;strokeColor=#287555;startArrow=none;endArrow=block;endFill=1;startFill=1;exitX=0.5;exitY=1.0;entryX=0.5;entryY=0.0;" edge="1" source="spark" target="bronze" parent="aws">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="bronze-silver" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeWidth=2.4;strokeColor=#287555;startArrow=none;endArrow=block;endFill=1;startFill=1;exitX=0.5;exitY=1.0;entryX=0.5;entryY=0.0;" edge="1" source="bronze" target="silver" parent="s3">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="silver-gold" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeWidth=2.4;strokeColor=#287555;startArrow=none;endArrow=block;endFill=1;startFill=1;exitX=0.5;exitY=1.0;entryX=0.5;entryY=0.0;" edge="1" source="silver" target="gold" parent="s3">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="point-db" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeWidth=2.4;strokeColor=#245DA8;startArrow=block;endArrow=block;endFill=1;startFill=1;exitX=0.5;exitY=0.0;entryX=0.5;entryY=1.0;" edge="1" source="point" target="pg" parent="home">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="point-apps" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeWidth=2.4;strokeColor=#245DA8;startArrow=block;endArrow=block;endFill=1;startFill=1;exitX=0.0;exitY=0.5;entryX=0.0;entryY=0.8888888888888888;" edge="1" source="point" target="apps" parent="home">
+          <mxGeometry as="geometry" relative="1">
+            <Array as="points">
+              <mxPoint x="70" y="985" />
+              <mxPoint x="70" y="350" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="bastion-s3-rights" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeWidth=2.4;strokeColor=#53667D;startArrow=none;endArrow=block;endFill=1;startFill=1;exitX=1.0;exitY=0.5;entryX=1.0;entryY=0.49411764705882355;dashed=1;dashPattern=6 6;" edge="1" source="bastion" target="s3" parent="aws">
+          <mxGeometry as="geometry" relative="1">
+            <Array as="points">
+              <mxPoint x="655" y="1290" />
+              <mxPoint x="655" y="930" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="title" value="홈서버 · AWS 전체 시스템 흐름도" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;strokeColor=none;fillColor=none;fontFamily=Malgun Gothic;fontSize=34;fontStyle=1;fontColor=#172B45;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="45" y="9" width="534.484375" height="54.400000000000006" />
+        </mxCell>
+        <mxCell id="subtitle" value="검토용 구성안  |  확정된 연결 관계 기준  |  2026.11.04" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;strokeColor=none;fillColor=none;fontFamily=Malgun Gothic;fontSize=18;fontStyle=0;fontColor=#53667D;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="45" y="72" width="459.0" height="28.8" />
+        </mxCell>
+        <mxCell id="legend" value="↔ 양방향 송수신     → 단방향 데이터 전달     점선: 사용 가능한 권한" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;strokeColor=none;fillColor=none;fontFamily=Malgun Gothic;fontSize=18;fontStyle=0;fontColor=#53667D;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="45" y="115" width="583.0" height="28.8" />
+        </mxCell>
+        <mxCell id="home-title" value="홈서버" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;strokeColor=none;fillColor=none;fontFamily=Malgun Gothic;fontSize=30;fontStyle=1;fontColor=#245DA8;" vertex="1" parent="home">
+          <mxGeometry as="geometry" x="30" y="8" width="104.0" height="48.0" />
+        </mxCell>
+        <mxCell id="home-count" value="8대 · Windows / WSL" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;strokeColor=none;fillColor=none;fontFamily=Malgun Gothic;fontSize=18;fontStyle=0;fontColor=#53667D;" vertex="1" parent="home">
+          <mxGeometry as="geometry" x="30" y="60" width="190.0" height="28.8" />
+        </mxCell>
+        <mxCell id="aws-title" value="AWS" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;strokeColor=none;fillColor=none;fontFamily=Malgun Gothic;fontSize=30;fontStyle=1;fontColor=#B96714;" vertex="1" parent="aws">
+          <mxGeometry as="geometry" x="30" y="8" width="82.484375" height="48.0" />
+        </mxCell>
+        <mxCell id="aws-count" value="EC2 9대 구성안 + S3" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;strokeColor=none;fillColor=none;fontFamily=Malgun Gothic;fontSize=18;fontStyle=0;fontColor=#53667D;" vertex="1" parent="aws">
+          <mxGeometry as="geometry" x="30" y="60" width="185.5" height="28.8" />
+        </mxCell>
+        <mxCell id="apps-title" value="애플리케이션" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;strokeColor=none;fillColor=none;fontFamily=Malgun Gothic;fontSize=21;fontStyle=1;fontColor=#245DA8;" vertex="1" parent="apps">
+          <mxGeometry as="geometry" x="15" y="7" width="140.0" height="33.6" />
+        </mxCell>
+        <mxCell id="game-count" value="게임 서버 2대의 역할" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;strokeColor=none;fillColor=none;fontFamily=Malgun Gothic;fontSize=16;fontStyle=0;fontColor=#53667D;" vertex="1" parent="apps">
+          <mxGeometry as="geometry" x="15" y="41" width="167.5" height="25.6" />
+        </mxCell>
+        <mxCell id="ad-count" value="광고 서버 1대" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;strokeColor=none;fillColor=none;fontFamily=Malgun Gothic;fontSize=16;fontStyle=0;fontColor=#53667D;" vertex="1" parent="apps">
+          <mxGeometry as="geometry" x="355" y="41" width="114.0" height="25.6" />
+        </mxCell>
+        <mxCell id="app-caption" value="세 역할은 서로 양방향 통신" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;strokeColor=none;fillColor=none;fontFamily=Malgun Gothic;fontSize=17;fontStyle=0;fontColor=#53667D;" vertex="1" parent="apps">
+          <mxGeometry as="geometry" x="142.5" y="180" width="225.0" height="27.200000000000003" />
+        </mxCell>
+        <mxCell id="route-caption" value="요청 · 응답" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;strokeColor=none;fillColor=#FFFFFF;fontFamily=Malgun Gothic;fontSize=19;fontStyle=1;fontColor=#245DA8;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="756.0" y="393" width="108.0" height="30.400000000000002" />
+        </mxCell>
+        <mxCell id="cluster-title" value="Kafka + PostgreSQL" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;strokeColor=none;fillColor=none;fontFamily=Malgun Gothic;fontSize=22;fontStyle=1;fontColor=#245DA8;" vertex="1" parent="cluster">
+          <mxGeometry as="geometry" x="15" y="8" width="223.9921875" height="35.2" />
+        </mxCell>
+        <mxCell id="cluster-count" value="같은 홈서버 노드 3대에 함께 배치" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;strokeColor=none;fillColor=none;fontFamily=Malgun Gothic;fontSize=17;fontStyle=0;fontColor=#53667D;" vertex="1" parent="cluster">
+          <mxGeometry as="geometry" x="15" y="42" width="274.5" height="27.200000000000003" />
+        </mxCell>
+        <mxCell id="producer-label" value="이동 · 서비스만" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;strokeColor=none;fillColor=#F7FAFE;fontFamily=Malgun Gothic;fontSize=18;fontStyle=0;fontColor=#245DA8;" vertex="1" parent="home">
+          <mxGeometry as="geometry" x="352" y="410" width="139.0" height="28.8" />
+        </mxCell>
+        <mxCell id="producer-label2" value="데이터 전달" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;strokeColor=none;fillColor=#F7FAFE;fontFamily=Malgun Gothic;fontSize=18;fontStyle=0;fontColor=#245DA8;" vertex="1" parent="home">
+          <mxGeometry as="geometry" x="352" y="436" width="110.5" height="28.8" />
+        </mxCell>
+        <mxCell id="connector-label" value="Connector 경유" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;strokeColor=none;fillColor=#FFFFFF;fontFamily=Malgun Gothic;fontSize=18;fontStyle=0;fontColor=#245DA8;" vertex="1" parent="cluster">
+          <mxGeometry as="geometry" x="270" y="191" width="141.5" height="28.8" />
+        </mxCell>
+        <mxCell id="compute-title" value="Kubernetes · Spark 클러스터" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;strokeColor=none;fillColor=none;fontFamily=Malgun Gothic;fontSize=23;fontStyle=1;fontColor=#B96714;" vertex="1" parent="compute">
+          <mxGeometry as="geometry" x="15" y="6" width="321.4921875" height="36.800000000000004" />
+        </mxCell>
+        <mxCell id="compute-count" value="별도 EC2 총 7대" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;strokeColor=none;fillColor=none;fontFamily=Malgun Gothic;fontSize=17;fontStyle=0;fontColor=#53667D;" vertex="1" parent="compute">
+          <mxGeometry as="geometry" x="15" y="43" width="139.0" height="27.200000000000003" />
+        </mxCell>
+        <mxCell id="kafka-spark-label" value="데이터 송수신" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;strokeColor=none;fillColor=#FFFFFF;fontFamily=Malgun Gothic;fontSize=19;fontStyle=1;fontColor=#245DA8;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="717.75" y="747" width="134.5" height="30.400000000000002" />
+        </mxCell>
+        <mxCell id="s3-title" value="S3" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;strokeColor=none;fillColor=none;fontFamily=Malgun Gothic;fontSize=25;fontStyle=1;fontColor=#287555;" vertex="1" parent="s3">
+          <mxGeometry as="geometry" x="15" y="7" width="42.5" height="40.0" />
+        </mxCell>
+        <mxCell id="s3-subtitle" value="EC2와 별도 저장 서비스" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;strokeColor=none;fillColor=none;fontFamily=Malgun Gothic;fontSize=17;fontStyle=0;fontColor=#53667D;" vertex="1" parent="s3">
+          <mxGeometry as="geometry" x="75" y="15" width="197.5" height="27.200000000000003" />
+        </mxCell>
+        <mxCell id="ingest-label" value="원본 저장" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;strokeColor=none;fillColor=#FFFBF5;fontFamily=Malgun Gothic;fontSize=18;fontStyle=0;fontColor=#287555;" vertex="1" parent="aws">
+          <mxGeometry as="geometry" x="380" y="676" width="92.5" height="28.8" />
+        </mxCell>
+        <mxCell id="bs-label" value="Spark 주기적 가공" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;strokeColor=none;fillColor=#FFFFFF;fontFamily=Malgun Gothic;fontSize=17;fontStyle=0;fontColor=#287555;" vertex="1" parent="s3">
+          <mxGeometry as="geometry" x="335" y="140" width="153.5" height="27.200000000000003" />
+        </mxCell>
+        <mxCell id="sg-label" value="Spark 가공" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;strokeColor=none;fillColor=#FFFFFF;fontFamily=Malgun Gothic;fontSize=17;fontStyle=0;fontColor=#287555;" vertex="1" parent="s3">
+          <mxGeometry as="geometry" x="335" y="270" width="96.5" height="27.200000000000003" />
+        </mxCell>
+        <mxCell id="point-db-label" value="포인트 데이터" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;strokeColor=none;fillColor=#F7FAFE;fontFamily=Malgun Gothic;fontSize=18;fontStyle=0;fontColor=#245DA8;" vertex="1" parent="home">
+          <mxGeometry as="geometry" x="360" y="880" width="128.5" height="28.8" />
+        </mxCell>
+        <mxCell id="point-apps-label" value="↔ 이동 · 서비스 · 광고 각각과 동기화" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;strokeColor=none;fillColor=none;fontFamily=Malgun Gothic;fontSize=17;fontStyle=0;fontColor=#245DA8;" vertex="1" parent="home">
+          <mxGeometry as="geometry" x="140" y="1045" width="300.0" height="27.200000000000003" />
+        </mxCell>
+        <mxCell id="home-admin" value="관리 · 모니터링" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;strokeColor=none;fillColor=none;fontFamily=Malgun Gothic;fontSize=18;fontStyle=1;fontColor=#53667D;" vertex="1" parent="home">
+          <mxGeometry as="geometry" x="30" y="1170" width="139.5" height="28.8" />
+        </mxCell>
+        <mxCell id="aws-admin" value="관리 접속 · 권한" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;strokeColor=none;fillColor=none;fontFamily=Malgun Gothic;fontSize=18;fontStyle=1;fontColor=#53667D;" vertex="1" parent="aws">
+          <mxGeometry as="geometry" x="30" y="1170" width="146.0" height="28.8" />
+        </mxCell>
+        <mxCell id="monitor-home" value="↔ 홈서버 전체" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;strokeColor=none;fillColor=none;fontFamily=Malgun Gothic;fontSize=19;fontStyle=0;fontColor=#53667D;" vertex="1" parent="monitor">
+          <mxGeometry as="geometry" x="20" y="39" width="140.0" height="30.400000000000002" />
+        </mxCell>
+        <mxCell id="monitor-aws" value="↔ AWS EC2 전체 (배스천 포함)" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;strokeColor=none;fillColor=none;fontFamily=Malgun Gothic;fontSize=19;fontStyle=0;fontColor=#53667D;" vertex="1" parent="monitor">
+          <mxGeometry as="geometry" x="20" y="69" width="282.9921875" height="30.400000000000002" />
+        </mxCell>
+        <mxCell id="monitor-s3" value="S3 모니터링: 미정" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;strokeColor=none;fillColor=none;fontFamily=Malgun Gothic;fontSize=17;fontStyle=0;fontColor=#53667D;" vertex="1" parent="monitor">
+          <mxGeometry as="geometry" x="20" y="100" width="150.0" height="27.200000000000003" />
+        </mxCell>
+        <mxCell id="bastion-targets" value="↔ Nginx · Kubernetes · Spark 관리 접속" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;strokeColor=none;fillColor=none;fontFamily=Malgun Gothic;fontSize=19;fontStyle=0;fontColor=#53667D;" vertex="1" parent="bastion">
+          <mxGeometry as="geometry" x="20" y="39" width="355.4921875" height="30.400000000000002" />
+        </mxCell>
+        <mxCell id="bastion-s3" value="S3 조회 · 다운로드 · 업로드 권한 보유" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;strokeColor=none;fillColor=none;fontFamily=Malgun Gothic;fontSize=18;fontStyle=0;fontColor=#53667D;" vertex="1" parent="bastion">
+          <mxGeometry as="geometry" x="20" y="72" width="321.5" height="28.8" />
+        </mxCell>
+        <mxCell id="bastion-s3-note" value="평상시 파일 작업 경로는 아님" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;strokeColor=none;fillColor=none;fontFamily=Malgun Gothic;fontSize=17;fontStyle=0;fontColor=#53667D;" vertex="1" parent="bastion">
+          <mxGeometry as="geometry" x="20" y="100" width="242.0" height="27.200000000000003" />
+        </mxCell>
+        <mxCell id="footer1" value="관리 연결은 하단에 범위로 묶어 표시했습니다. 서비스 간 연결을 삭제한 것이 아닙니다." style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;strokeColor=none;fillColor=none;fontFamily=Malgun Gothic;fontSize=17;fontStyle=0;fontColor=#53667D;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="45" y="1591" width="682.0" height="27.200000000000003" />
+        </mxCell>
+        <mxCell id="footer2" value="Silver / Gold도 S3에 저장하며, 단계 간 읽기·가공·저장은 Spark가 수행합니다." style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;strokeColor=none;fillColor=none;fontFamily=Malgun Gothic;fontSize=17;fontStyle=0;fontColor=#53667D;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="45" y="1619" width="600.0" height="27.200000000000003" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

@@ -1,0 +1,4 @@
+inventory/hosts.local.yml
+inventory/group_vars/*/vault.yml
+.venv/
+*.retry
