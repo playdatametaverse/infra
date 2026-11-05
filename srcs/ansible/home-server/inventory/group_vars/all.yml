@@ -1,0 +1,5 @@
+---
+# 실제 Linux 사용자와 키는 운영자가 지정한다. 비밀번호는 저장하지 않는다.
+ansible_user: CHANGE_ME
+ansible_port: 27
+# ansible_ssh_private_key_file: /관리PC의/실제/개인키

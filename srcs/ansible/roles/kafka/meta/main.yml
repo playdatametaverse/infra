@@ -1,3 +1,3 @@
 ---
-dependencies:
-  - role: java
+# 검증 실행이 Java 설치를 유발하지 않도록 실행 파일에서 의존 순서를 명시한다.
+dependencies: []

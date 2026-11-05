@@ -1,0 +1,61 @@
+---
+- name: 기존 설정과 생성할 설정 비교
+  ansible.builtin.template:
+    src: "{{ item.src }}"
+    dest: "{{ item.dest }}"
+    owner: root
+    group: "{{ item.group }}"
+    mode: "{{ item.mode }}"
+  check_mode: true
+  diff: false
+  loop:
+    - {src: server.properties.j2, dest: "{{ kafka_config_dir }}/server.properties", group: "{{ kafka_user }}", mode: '0640'}
+    - {src: log4j2.yaml.j2, dest: "{{ kafka_config_dir }}/log4j2.yaml", group: "{{ kafka_user }}", mode: '0640'}
+    - {src: kafka.service.j2, dest: "/etc/systemd/system/{{ kafka_service_name }}.service", group: root, mode: '0644'}
+  register: kafka_configuration_preview
+
+# 파일을 바꾸기 전에 기록해 두어 중간 실패 이후에도 재시작 필요 여부를 잃지 않는다.
+- name: 실행 중인 노드의 변경 적용 필요 상태 보존
+  ansible.builtin.copy:
+    content: "Kafka 설정 변경 적용 대기\n"
+    dest: "{{ kafka_config_dir }}/restart-required"
+    owner: root
+    group: "{{ kafka_user }}"
+    mode: '0640'
+  when: kafka_service_was_running and kafka_configuration_preview.changed
+
+- name: 브로커·컨트롤러 설정 생성
+  ansible.builtin.template:
+    src: server.properties.j2
+    dest: "{{ kafka_config_dir }}/server.properties"
+    owner: root
+    group: "{{ kafka_user }}"
+    mode: '0640'
+  register: kafka_config
+
+- name: Kafka 로그 설정 생성
+  ansible.builtin.template:
+    src: log4j2.yaml.j2
+    dest: "{{ kafka_config_dir }}/log4j2.yaml"
+    owner: root
+    group: "{{ kafka_user }}"
+    mode: '0640'
+  register: kafka_log_config
+
+- name: Kafka systemd 서비스 생성
+  ansible.builtin.template:
+    src: kafka.service.j2
+    dest: "/etc/systemd/system/{{ kafka_service_name }}.service"
+    owner: root
+    group: root
+    mode: '0644'
+  register: kafka_unit_file
+
+- name: 이전 실행에서 남은 변경 적용 필요 상태 확인
+  ansible.builtin.stat:
+    path: "{{ kafka_config_dir }}/restart-required"
+  register: kafka_pending_restart
+
+- name: 순차 적용 단계에서 사용할 변경 여부 저장
+  ansible.builtin.set_fact:
+    kafka_restart_required: "{{ kafka_pending_restart.stat.exists }}"

@@ -1,0 +1,6 @@
+---
+- name: 역할 입력 검사
+  ansible.builtin.import_tasks: validate.yml
+
+- name: 검증한 입력으로 실행 환경과 연결 주소 준비
+  ansible.builtin.import_tasks: prepare-runtime.yml

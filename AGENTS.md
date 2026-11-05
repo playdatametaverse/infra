@@ -15,9 +15,17 @@
 
 관련 소스는 `./srcs/set-up/windows-ssh/`와 `./srcs/set-up/windows-wsl/`에 있다. `./srcs/ansible/`에는 가져온 Kafka Ansible과 필수 Java·패키지 역할이 있다. 실행 안내는 `./srcs/ansible/README.md`, 파일 지도는 `./docs/ansinle/kafka-files.md`다. PostgreSQL은 별도 작성 대상이다. `./docs/ansinle/`은 실제 폴더 이름이며, 확인 없이 `ansible`로 바꿔 해석하지 않는다.
 
-현재 루트의 `./README.md`는 없다. 통합 라우팅 문서는 `./docs/conf-routing/ROUTING-README.md`이며, 코드 탐색 시 이 문서와 관련 하위 README를 시작점으로 사용한다.
+프로젝트 전체 안내는 루트의 `./README.md`다. 환경별 안내는 `./docs/home-server/README.md`와 `./docs/aws/README.md`를 참고한다. 통합 라우팅 문서는 `./docs/conf-routing/ROUTING-README.md`이며, 코드 탐색 시 관련 하위 README와 함께 사용한다.
 
 하위 문서의 위치와 파일별 문서의 대응 규칙은 기존 문서를 확인하여 따른다. 문서가 없거나 경로가 불명확하면 임의로 확정하지 않고 해당 사항을 보고한다.
+
+파일별 라우팅 문서는 `docs/conf-routing/` 아래에 둔다. 대응 기준은 다음과 같으며, 각 소스 기준 폴더 아래의 상대경로와 원래 확장자를 유지한 뒤 `.md`를 덧붙인다.
+
+- `srcs/ansible/` → `docs/conf-routing/ansibel/kafka/files/`
+- `srcs/set-up/windows-ssh/` → `docs/conf-routing/set-up/windows-ssh/files/`
+- `srcs/set-up/windows-wsl/` → `docs/conf-routing/set-up/windows-wsl/files/`
+
+각 `files/`의 상위 README가 해당 묶음의 1:1 목록을 제공한다. `ansibel`은 지정한 라우팅 경로이며, 기존 소스 `ansible`과 요청 자료 `ansinle`의 철자를 변경하지 않는다.
 
 ## 1. 작업 시작 전 Git 변경 확인
 

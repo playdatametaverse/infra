@@ -1,76 +1,48 @@
 ---
-# 모든 노드: 서비스와 포트
-- name: kafka 서비스 상태
-  ansible.builtin.systemd:
-    name: kafka
-  register: kafka_unit
-  failed_when: kafka_unit.status.ActiveState != 'active' or kafka_unit.status.UnitFileState != 'enabled'
+- name: 클러스터 상태와 복제 확인
+  ansible.builtin.import_tasks: health.yml
 
-# 첫 번째 서버: controller quorum, 임시 토픽으로 produce와 consume, ISR
-- name: controller quorum 조회
-  ansible.builtin.command: "{{ kafka_home }}/bin/kafka-metadata-quorum.sh --bootstrap-server {{ ip }}:{{ kafka_broker_port }} describe --status"
+- name: 설치한 Kafka 명령의 버전 확인
+  ansible.builtin.command:
+    argv:
+      - /usr/bin/timeout
+      - "{{ kafka_cli_timeout | string }}"
+      - "{{ kafka_home }}/bin/kafka-topics.sh"
+      - --version
   environment: "{{ kafka_cli_env }}"
   become_user: "{{ kafka_user }}"
-  register: kafka_quorum
-  until: kafka_quorum.rc == 0 and 'CurrentVoters' in kafka_quorum.stdout
-  retries: 20
-  delay: 5
+  register: kafka_verify_version
   changed_when: false
-  when: kafka_node_id | int == (groups['kafka'][0] | regex_search('[0-9]+$') | int)
+  failed_when: >-
+    kafka_verify_version.rc != 0 or
+    (kafka_verify_version.stdout | trim) != kafka_version
 
-- name: controller quorum 검증
-  ansible.builtin.assert:
-    that:
-      - "kafka_quorum.stdout_lines | select('match', 'LeaderId:\\s+[0-9]+') | list | length == 1"
-      - "kafka_quorum.stdout_lines | select('match', 'CurrentVoters:') | join | regex_findall('\"id\": [0-9]+') | length == groups['kafka'] | length"
-    fail_msg: controller quorum에 Leader가 없거나 voter 수가 서버 수와 다르다.
-  when: kafka_quorum is not skipped
-
-- name: 임시 토픽 생성
-  ansible.builtin.command: >-
-    {{ kafka_home }}/bin/kafka-topics.sh --bootstrap-server {{ ip }}:{{ kafka_broker_port }}
-    --create --if-not-exists --topic {{ kafka_check_topic }} --partitions 1 --replication-factor 3
+# TCP 연결뿐 아니라 메타데이터에 광고된 모든 브로커의 API 응답을 확인한다.
+# 이 CLI는 일부 브로커가 ERROR를 반환해도 rc=0일 수 있으므로 stdout도 검사한다.
+- name: 각 광고 주소에서 Kafka API와 전체 브로커 목록 확인
+  ansible.builtin.command:
+    argv:
+      - /usr/bin/timeout
+      - "{{ kafka_cli_timeout | string }}"
+      - "{{ kafka_home }}/bin/kafka-broker-api-versions.sh"
+      - --bootstrap-server
+      - "{{ item }}"
   environment: "{{ kafka_cli_env }}"
   become_user: "{{ kafka_user }}"
+  register: kafka_verify_apis
   changed_when: false
-  when: kafka_quorum is not skipped
+  until:
+    - kafka_verify_apis.rc == 0
+    - "'-> ERROR' not in kafka_verify_apis.stdout"
+    - kafka_verify_apis.stdout | regex_findall('(?m)^[^ \t\r\n]+[ \t]+\(id:[ \t]+([0-9]+)[ \t]+rack:') | map('int') | sort == kafka_cluster_manifest.voters | map(attribute='node_id') | sort
+  retries: "{{ kafka_health_retries | int }}"
+  delay: "{{ kafka_health_delay | int }}"
+  loop: "{{ kafka_broker_endpoints }}"
+  loop_control:
+    label: "{{ item }}"
 
-- name: 임시 토픽 상태 조회 (ISR)
-  ansible.builtin.command: "{{ kafka_home }}/bin/kafka-topics.sh --bootstrap-server {{ ip }}:{{ kafka_broker_port }} --describe --topic {{ kafka_check_topic }}"
-  environment: "{{ kafka_cli_env }}"
-  become_user: "{{ kafka_user }}"
-  register: kafka_topic
-  until: "(kafka_topic.stdout | regex_findall('Isr: ([0-9,]+)') | first).split(',') | length == groups['kafka'] | length"
-  retries: 12
-  delay: 5
-  changed_when: false
-  when: kafka_quorum is not skipped
-
-- name: produce (acks=all)
-  ansible.builtin.command: >-
-    {{ kafka_home }}/bin/kafka-console-producer.sh --bootstrap-server {{ ip }}:{{ kafka_broker_port }}
-    --topic {{ kafka_check_topic }} --command-property acks=all
-  args:
-    stdin: infra-check-message
-  environment: "{{ kafka_cli_env }}"
-  become_user: "{{ kafka_user }}"
-  changed_when: false
-  when: kafka_quorum is not skipped
-
-- name: consume
-  ansible.builtin.command: >-
-    {{ kafka_home }}/bin/kafka-console-consumer.sh --bootstrap-server {{ ip }}:{{ kafka_broker_port }}
-    --topic {{ kafka_check_topic }} --from-beginning --max-messages 1 --timeout-ms 30000
-  environment: "{{ kafka_cli_env }}"
-  become_user: "{{ kafka_user }}"
-  register: kafka_consume
-  changed_when: false
-  failed_when: "'infra-check-message' not in kafka_consume.stdout"
-  when: kafka_quorum is not skipped
-
-- name: 임시 토픽 삭제
-  ansible.builtin.command: "{{ kafka_home }}/bin/kafka-topics.sh --bootstrap-server {{ ip }}:{{ kafka_broker_port }} --delete --topic {{ kafka_check_topic }}"
-  environment: "{{ kafka_cli_env }}"
-  become_user: "{{ kafka_user }}"
-  changed_when: false
-  when: kafka_quorum is not skipped
+- name: 선택한 경우에만 임시 토픽 송수신 검사
+  ansible.builtin.include_tasks: smoke.yml
+  when:
+    - kafka_verify_messages | bool
+    - inventory_hostname == (groups[kafka_inventory_group] | sort | first)

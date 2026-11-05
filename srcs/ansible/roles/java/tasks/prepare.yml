@@ -1,0 +1,26 @@
+---
+# verify 진입점에서도 설치 작업 없이 같은 OS 설정을 읽을 수 있게 분리한다.
+- name: Java 역할의 지원 환경과 버전 확인
+  ansible.builtin.assert:
+    that:
+      - ansible_facts['distribution'] in ['Ubuntu', 'Amazon']
+      - ansible_facts['architecture'] in java_ubuntu_architectures
+      - java_major_version | string is match('^[1-9][0-9]*$')
+      - >-
+        (ansible_facts['distribution'] == 'Ubuntu' and ansible_facts['distribution_version'] == '24.04')
+        or (ansible_facts['distribution'] == 'Amazon' and ansible_facts['distribution_major_version'] == '2023')
+    fail_msg: Java 역할은 Ubuntu 24.04 또는 Amazon Linux 2023의 x86_64·aarch64 환경을 지원합니다.
+
+- name: OS별 Java 패키지와 경로 읽기
+  ansible.builtin.include_vars:
+    file: "{{ ansible_facts['distribution'] | lower }}.yml"
+    name: java_platform
+
+- name: Java 설치 입력 확인
+  ansible.builtin.assert:
+    that:
+      - java_package is string
+      - java_package | length > 0
+      - java_home is string
+      - java_home is match('^/[^\r\n]+$')
+    fail_msg: java_package와 절대 경로인 java_home을 지정해야 합니다.

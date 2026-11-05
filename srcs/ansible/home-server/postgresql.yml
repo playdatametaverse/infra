@@ -1,0 +1,3 @@
+---
+# 홈서버 인벤토리와 공통 구축 절차를 연결한다.
+- ansible.builtin.import_playbook: ../playbooks/postgresql.yml

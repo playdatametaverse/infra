@@ -1,0 +1,91 @@
+---
+- name: Kafka 서비스 사용자 준비
+  ansible.builtin.user:
+    name: "{{ kafka_user }}"
+    system: true
+    shell: /usr/sbin/nologin
+    home: "{{ kafka_data_dir | dirname }}"
+    create_home: false
+
+- name: 설치·데이터·로그·설정 디렉터리 준비
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    state: directory
+    owner: "{{ item.owner }}"
+    group: "{{ item.owner }}"
+    mode: "{{ item.mode }}"
+  loop:
+    - {path: "{{ kafka_install_dir | dirname }}", owner: root, mode: '0755'}
+    - {path: "{{ kafka_data_dir }}", owner: "{{ kafka_user }}", mode: '0750'}
+    - {path: "{{ kafka_log_dir }}", owner: "{{ kafka_user }}", mode: '0750'}
+    - {path: "{{ kafka_config_dir }}", owner: root, mode: '0755'}
+  loop_control:
+    label: "{{ item.path }}"
+
+- name: 같은 버전의 설치 파일 확인
+  ansible.builtin.stat:
+    path: "{{ kafka_install_dir }}/bin/kafka-server-start.sh"
+  register: kafka_installed
+
+- name: 다운로드 파일 이름 준비
+  ansible.builtin.set_fact:
+    kafka_tarball: "{{ kafka_urls[0] | basename }}"
+
+# 기존 미러 순서와 SHA512 검증을 재사용한다.
+- name: Kafka 배포 파일 다운로드
+  when: not kafka_installed.stat.exists
+  block:
+    - name: 첫 번째 미러
+      ansible.builtin.get_url:
+        url: "{{ kafka_urls[0] }}"
+        dest: "/var/tmp/{{ kafka_tarball }}"
+        checksum: "sha512:{{ kafka_sha512 }}"
+        mode: '0644'
+        timeout: 60
+  rescue:
+    - name: 두 번째 미러 시도
+      block:
+        - name: 두 번째 미러
+          ansible.builtin.get_url:
+            url: "{{ kafka_urls[1] }}"
+            dest: "/var/tmp/{{ kafka_tarball }}"
+            checksum: "sha512:{{ kafka_sha512 }}"
+            mode: '0644'
+            timeout: 60
+      rescue:
+        - name: 세 번째 미러
+          ansible.builtin.get_url:
+            url: "{{ kafka_urls[2] }}"
+            dest: "/var/tmp/{{ kafka_tarball }}"
+            checksum: "sha512:{{ kafka_sha512 }}"
+            mode: '0644'
+            timeout: 120
+
+- name: Kafka 배포 파일 압축 해제
+  ansible.builtin.unarchive:
+    src: "/var/tmp/{{ kafka_tarball }}"
+    dest: "{{ kafka_install_dir | dirname }}"
+    remote_src: true
+    owner: root
+    group: root
+    creates: "{{ kafka_install_dir }}/bin/kafka-server-start.sh"
+  when: not kafka_installed.stat.exists
+
+- name: 설치된 Kafka 버전 확인
+  ansible.builtin.command:
+    argv: ["{{ kafka_install_dir }}/bin/kafka-topics.sh", --version]
+  environment: "{{ kafka_cli_env }}"
+  register: kafka_installed_version
+  changed_when: false
+  failed_when: kafka_installed_version.rc != 0 or kafka_installed_version.stdout | trim != kafka_version | string
+
+- name: 다운로드 임시 파일 정리
+  ansible.builtin.file:
+    path: "/var/tmp/{{ kafka_tarball }}"
+    state: absent
+
+- name: Kafka 실행 경로 링크
+  ansible.builtin.file:
+    src: "{{ kafka_install_dir }}"
+    dest: "{{ kafka_home }}"
+    state: link

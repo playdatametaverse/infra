@@ -1,16 +1,24 @@
 ---
-# 문서용 주소다. 실제 Linux/WSL 접속 정보로 바꾼 hosts.local.yml을 작성한다.
+# 별도 환경을 지정할 때 사용하는 예시다. 운영 주소는 home-server/inventory에 있다.
 all:
   vars:
-    ansible_user: playdata
-    ansible_host: "{{ ip }}"
-    # 등록된 SSH 키와 필요 시 호스트별 ansible_port를 지정한다.
+    ansible_user: CHANGE_ME
+    ansible_port: 27
   children:
     kafka:
+      vars:
+        kafka_advertised_host: "{{ ansible_host }}"
+        kafka_advertised_controller_host: "{{ ansible_host }}"
+        kafka_advertised_broker_port: 9097
+        kafka_advertised_controller_port: 9098
+        kafka_heap_mb: null
       hosts:
-        kafka-1:
-          ip: 192.0.2.11
-        kafka-2:
-          ip: 192.0.2.12
-        kafka-3:
-          ip: 192.0.2.13
+        kafka-a:
+          ansible_host: 192.0.2.11
+          kafka_node_id: 1
+        kafka-b:
+          ansible_host: 192.0.2.12
+          kafka_node_id: 2
+        kafka-c:
+          ansible_host: 192.0.2.13
+          kafka_node_id: 3

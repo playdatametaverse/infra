@@ -1,0 +1,25 @@
+---
+# 홈서버는 WSL 기본 포트로 수신하고 Windows LAN의 +5 포트를 안내한다.
+patroni_cluster_name: home-postgresql
+etcd_cluster_token: home-postgresql-etcd
+postgresql_port: 5432
+postgresql_advertised_host: "{{ ansible_host }}"
+postgresql_advertised_port: 5437
+patroni_port: 8008
+patroni_advertised_host: "{{ ansible_host }}"
+patroni_advertised_port: 8013
+etcd_client_port: 2379
+etcd_peer_port: 2380
+etcd_advertised_host: "{{ ansible_host }}"
+etcd_advertised_client_port: 2384
+etcd_advertised_peer_port: 2385
+haproxy_rw_port: 5000
+haproxy_ro_port: 5001
+haproxy_advertised_host: "{{ ansible_host }}"
+haproxy_advertised_rw_port: 5005
+haproxy_advertised_ro_port: 5006
+postgresql_superuser_password: "{{ vault_postgresql_superuser_password | default(none) }}"
+postgresql_replication_password: "{{ vault_postgresql_replication_password | default(none) }}"
+# portproxy를 경유해 PostgreSQL에서 관측되는 출발지 CIDR을 입력한다.
+postgresql_replication_cidrs: []
+postgresql_client_cidrs: []

@@ -1,0 +1,48 @@
+---
+- name: 초기 구성 기록의 스키마와 식별자 확인
+  ansible.builtin.assert:
+    that:
+      - kafka_cluster_manifest.schema | default(0) == 1
+      - kafka_cluster_manifest.cluster_id | default('') is match('^[A-Za-z0-9_-]{22}$')
+      - kafka_cluster_manifest.voters | default([]) | length == 3
+      - kafka_cluster_manifest.voters | map(attribute='name') | sort == groups[kafka_inventory_group] | sort
+      - kafka_cluster_manifest.voters | map(attribute='node_id') | sort == kafka_expected_voters | map(attribute='node_id') | sort
+      - kafka_cluster_manifest.voters | map(attribute='directory_id') | unique | list | length == 3
+    fail_msg: 초기 구성 기록이 유효하지 않다. ID를 자동 재생성하거나 기존 클러스터를 초기화하지 않는다.
+
+- name: 노드별 고정 ID와 외부 컨트롤러 주소 확인
+  ansible.builtin.assert:
+    that:
+      - item.directory_id is match('^[A-Za-z0-9_-]{22}$')
+      - item.node_id == hostvars[item.name].kafka_node_id
+      - item.host == hostvars[item.name].kafka_advertised_controller_host | default(hostvars[item.name].kafka_advertised_host)
+      - item.port | int == hostvars[item.name].kafka_advertised_controller_port | default(kafka_advertised_controller_port) | int
+      - item.data_dir | default('') == hostvars[item.name].kafka_data_dir | default(kafka_data_dir)
+    fail_msg: 기존 노드 ID·컨트롤러 주소·데이터 경로 변경은 별도 운영 절차가 필요하다.
+  loop: "{{ kafka_cluster_manifest.voters }}"
+  loop_control:
+    label: "{{ item.name }}"
+
+- name: 이 노드의 보존된 식별자 선택
+  ansible.builtin.set_fact:
+    kafka_manifest_node: "{{ kafka_cluster_manifest.voters | selectattr('name', 'equalto', inventory_hostname) | first }}"
+
+- name: 기존 메타데이터와 초기 구성 기록 일치 확인
+  ansible.builtin.assert:
+    that:
+      - kafka_local_meta['version'] | default('') == '1'
+      - kafka_local_meta['cluster.id'] | default('') == kafka_cluster_manifest.cluster_id
+      - kafka_local_meta['node.id'] | default('-1') | int == kafka_node_id | int
+      - kafka_local_meta['directory.id'] | default('') == kafka_manifest_node.directory_id
+    fail_msg: 기존 meta.properties의 cluster/node/directory ID가 초기 기록과 다르다. 데이터 변경 없이 중단한다.
+  when: kafka_local_meta | length > 0
+
+- name: 보존된 노드 초기화 완료 기록 확인
+  ansible.builtin.assert:
+    that:
+      - >-
+        kafka_local_initialized == {'cluster_id': kafka_cluster_manifest.cluster_id,
+        'node_id': kafka_node_id, 'directory_id': kafka_manifest_node.directory_id,
+        'data_dir': kafka_data_dir}
+    fail_msg: 노드 초기화 완료 기록과 요청한 저장소가 다르다. 자동 재구축하지 않는다.
+  when: kafka_local_initialized | default({}) | length > 0

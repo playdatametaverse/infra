@@ -1,0 +1,27 @@
+---
+# 실제 EC2 사설 주소로 교체하기 전에는 입력 검사에서 중단한다.
+all:
+  vars:
+    ansible_user: ubuntu
+    ansible_port: 27
+  children:
+    postgresql_stack:
+      children:
+        postgresql:
+          hosts:
+            aws-pg-1:
+              ansible_host: CHANGE_ME
+            aws-pg-2:
+              ansible_host: CHANGE_ME
+            aws-pg-3:
+              ansible_host: CHANGE_ME
+        etcd:
+          hosts:
+            aws-pg-1: {}
+            aws-pg-2: {}
+            aws-pg-3: {}
+        haproxy:
+          hosts:
+            aws-pg-1: {}
+            aws-pg-2: {}
+            aws-pg-3: {}

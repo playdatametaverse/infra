@@ -1,0 +1,57 @@
+---
+- name: 홈서버 Kafka 동적 KRaft 구성
+  hosts: kafka
+  gather_facts: false
+  become: true
+  any_errors_fatal: true
+  strategy: linear
+  pre_tasks:
+    # 읽기 전용 문법 검사는 --syntax-check, 상태 검사는 verify-kafka.yml로 실행한다.
+    - name: 전체 초기화 절차의 불완전한 check-mode 실행 거부
+      ansible.builtin.assert:
+        that: not ansible_check_mode
+        fail_msg: 이 구축 절차는 --check를 지원하지 않는다. --syntax-check 또는 verify-kafka.yml을 사용한다.
+    - name: 원격 접속 전 필수 입력 확인
+      ansible.builtin.import_role:
+        name: kafka
+        tasks_from: validate
+    - name: Linux 실행 환경 조회
+      ansible.builtin.setup:
+  tasks:
+    - name: 설치 없이 Java 실행 경로 준비
+      ansible.builtin.import_role:
+        name: java
+        tasks_from: prepare
+      # 기존 Java main처럼 태그 선택 실행에서도 OS별 설정을 먼저 준비한다.
+      tags: [always]
+    - name: 검증된 Kafka 입력으로 실행 환경 준비
+      ansible.builtin.import_role:
+        name: kafka
+        tasks_from: prepare-runtime
+    - name: 기존 Kafka 상태 검사
+      ansible.builtin.import_role:
+        name: kafka
+        tasks_from: inspect
+    - name: Kafka용 Java 설치
+      ansible.builtin.import_role:
+        name: java
+        tasks_from: install
+    - name: Kafka 설치·설정·최초 기동
+      ansible.builtin.import_role:
+        name: kafka
+        tasks_from: provision
+
+- name: 기존 Kafka 변경을 한 노드씩 적용
+  hosts: kafka
+  gather_facts: false
+  become: true
+  serial: 1
+  any_errors_fatal: true
+  tasks:
+    - name: 건강 상태를 확인하며 순차 재시작
+      ansible.builtin.import_role:
+        name: kafka
+        tasks_from: apply
+
+- name: Kafka 전체 검증
+  ansible.builtin.import_playbook: verify-kafka.yml

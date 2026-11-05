@@ -1,0 +1,32 @@
+---
+# prepare 이후 호출하며 PATH 대신 서비스가 사용할 정확한 실행 파일을 검사한다.
+- name: 지정한 Java 실행 파일 확인
+  ansible.builtin.stat:
+    path: "{{ java_home }}/bin/java"
+    follow: true
+  register: java_executable
+
+- name: Java 실행 파일이 준비됐는지 확인
+  ansible.builtin.assert:
+    that:
+      - java_executable.stat.exists
+      - java_executable.stat.isreg | default(false)
+      - java_executable.stat.executable | default(false)
+    fail_msg: "{{ java_home }}/bin/java가 없습니다. Java 설치 후 검증을 실행하세요."
+
+- name: Java 버전 조회
+  ansible.builtin.command:
+    argv:
+      - "{{ java_home }}/bin/java"
+      - -version
+  register: java_runtime_version
+  changed_when: false
+  check_mode: false
+
+- name: 요청한 Java 주 버전 확인
+  ansible.builtin.assert:
+    that:
+      - >-
+        (java_runtime_version.stderr ~ java_runtime_version.stdout)
+        is search('(?m)^(?:openjdk|java) version "' ~ (java_major_version | string | regex_escape) ~ '(?:[.+"]|-)')
+    fail_msg: "{{ java_home }}의 Java 주 버전이 {{ java_major_version }}과 일치하지 않습니다."

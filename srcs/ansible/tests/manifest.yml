@@ -1,0 +1,23 @@
+---
+# 검증 전용 명세다. 실제 클러스터 초기화에 사용하지 않는다.
+schema: 1
+cluster_id: 3Db5QLSqSZieL3rJBUUegA
+voters:
+  - name: alpha
+    node_id: 11
+    host: 10.240.10.11
+    port: 9098
+    data_dir: /var/lib/kafka/data
+    directory_id: 0a7VXIZwQhmLVYMwKJSctA
+  - name: bravo
+    node_id: 27
+    host: 10.240.10.21
+    port: 9098
+    data_dir: /var/lib/kafka/data
+    directory_id: pROGN2rtSWm5mH6aJH7bzw
+  - name: charlie
+    node_id: 45
+    host: 10.240.10.31
+    port: 9098
+    data_dir: /var/lib/kafka/data
+    directory_id: wEGuvnB0SqyfkD7PDN-p1g

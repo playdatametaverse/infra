@@ -1,0 +1,13 @@
+---
+# main 또는 상위 실행 파일에서 prepare와 inspect를 마친 뒤 호출한다.
+- name: Kafka 설치
+  ansible.builtin.import_tasks: install.yml
+
+- name: Kafka 설정 생성
+  ansible.builtin.import_tasks: configure.yml
+
+- name: 동적 KRaft 최초 구성 또는 기존 구성 재사용
+  ansible.builtin.import_tasks: bootstrap.yml
+
+- name: Kafka 기동
+  ansible.builtin.import_tasks: service.yml
