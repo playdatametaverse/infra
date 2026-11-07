@@ -1,0 +1,22 @@
+# Apply after Kubernetes keys and the public HTTPS discovery/JWKS documents are ready.
+name = "REPLACE_PROJECT_PREFIX"
+region = "ap-northeast-2"
+profile = "REPLACE_ACCOUNT_1_PROFILE"
+account_id = "REPLACE_ACCOUNT_1_ID"
+issuer_url = "https://REPLACE_DOMAIN/k8s-oidc"
+namespace = "REPLACE_NAMESPACE"
+service_accounts = {
+  bronze = "spark-bronze"
+  silver = "spark-silver"
+  gold = "spark-gold"
+  explorer = "explorer"
+}
+# Copy the exact policy ARNs from platform output s3.
+policy_arns = {
+  bronze = "REPLACE_BRONZE_POLICY_ARN"
+  silver = "REPLACE_SILVER_POLICY_ARN"
+  gold = "REPLACE_GOLD_POLICY_ARN"
+  explorer = "REPLACE_EXPLORER_POLICY_ARN"
+  deploy = "REPLACE_DEPLOY_POLICY_ARN"
+}
+deploy_principal_arns = ["REPLACE_EXISTING_OPERATOR_IAM_ROLE_OR_USER_ARN"]

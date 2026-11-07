@@ -1,0 +1,20 @@
+# Copy to terraform.tfvars only after confirming the real values. No credentials belong here.
+name = "REPLACE-project-prefix"
+accounts = {
+  account-1 = { id = "REPLACE_ACCOUNT_1", profile = "REPLACE_PROFILE_1", vpc_cidr = "REPLACE_CIDR_1" }
+  account-2 = { id = "REPLACE_ACCOUNT_2", profile = "REPLACE_PROFILE_2", vpc_cidr = "REPLACE_CIDR_2" }
+  account-3 = { id = "REPLACE_ACCOUNT_3", profile = "REPLACE_PROFILE_3", vpc_cidr = "REPLACE_CIDR_3" }
+  account-4 = { id = "REPLACE_ACCOUNT_4", profile = "REPLACE_PROFILE_4", vpc_cidr = "REPLACE_CIDR_4" }
+  account-5 = { id = "REPLACE_ACCOUNT_5", profile = "REPLACE_PROFILE_5", vpc_cidr = "REPLACE_CIDR_5" }
+}
+az_id = "REPLACE_COMMON_AZ_ID"
+ami_id = "REPLACE_UBUNTU_24_04_AMD64_AMI"
+public_key = "REPLACE_SSH_PUBLIC_KEY"
+admin_cidrs = ["REPLACE_ADMIN_PUBLIC_IP/32"]
+web_client_cidrs = ["REPLACE_WEB_CLIENT_PUBLIC_IP/32"]
+home_public_cidrs = ["REPLACE_HOME_PUBLIC_IP/32"]
+data_bucket_name = "REPLACE_UNIQUE_DATA_BUCKET"
+generation = "REPLACE_GENERATION"
+release = "REPLACE_RELEASE"
+# Confirmed defaults: Seoul, Standard credits, root disks 20/20/40/50 GiB.
+# Service ports follow docs/security/ports.md and must match subsequent Ansible.

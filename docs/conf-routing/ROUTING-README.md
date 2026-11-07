@@ -1,6 +1,6 @@
 # 코드 탐색 라우팅
 
-Windows SSH·방화벽·WSL 설치 코드와 Kafka·PostgreSQL Ansible의 파일을 찾기 위한 문서다. 명시 참조의 경로는 프로젝트 루트 기준이며, Ansible 갱신 확인일은 2026-11-05다.
+Windows SSH·방화벽·WSL 설치 코드, Kafka·PostgreSQL Ansible과 AWS 인프라 재사용 파일을 찾기 위한 문서다. 명시 참조의 경로는 프로젝트 루트 기준이며, Ansible 갱신 확인일은 2026-11-05다.
 
 ## 파일별 라우팅 문서
 
@@ -12,7 +12,8 @@ Windows SSH·방화벽·WSL 설치 코드와 Kafka·PostgreSQL Ansible의 파일
 | `srcs/set-up/windows-ssh/` | [Windows SSH](set-up/windows-ssh/README.md) | `docs/conf-routing/set-up/windows-ssh/files/` | 5 |
 | `srcs/set-up/windows-wsl/` | [Windows WSL](set-up/windows-wsl/README.md) | `docs/conf-routing/set-up/windows-wsl/files/` | 16 |
 | `srcs/set-up/windows-portproxy/` | [Windows 포트 프록시](set-up/windows-portproxy/README.md) | `docs/conf-routing/set-up/windows-portproxy/files/` | 4 |
-| **합계** | | | **140** |
+| `srcs/aws/` | [AWS 인프라](aws/README.md) | `docs/conf-routing/aws/files/` | 64 |
+| **합계** | | | **204** |
 
 예: `srcs/ansible/roles/java/tasks/main.yml`의 대응 문서는 [main.yml.md](ansibel/kafka/files/roles/java/tasks/main.yml.md)다. `srcs/set-up/windows-wsl/set-up.ps1`은 [set-up.ps1.md](set-up/windows-wsl/files/set-up.ps1.md)에 대응한다.
 
@@ -172,4 +173,4 @@ PowerShell 구조는 sync-powershell 분석기로 조사하고 이 문서의 명
 
 자동 대조는 명시한 파일·함수·입력값 이름의 존재를 확인한다. 기본값과 역할·호출 흐름 설명은 분석 결과 및 관련 소스를 함께 확인한 내용이며, 자동 대조만으로 의미나 실제 원격 성공이 증명되지는 않는다. #Requires는 선언된 조건만 나타내며 코드 내부의 관리자 권한 검사 등 실행 조건 전체를 대신하지 않는다.
 
-현재 프로젝트는 Git 저장소가 아니므로 커밋 기준 변경 비교와 스테이징은 수행할 수 없다.
+AWS 가져오기(2026-11-07)는 Git 브랜치 `infra;#3`, HEAD `3f9214846f6102ad9d556c700a50a77346ada98a`의 깨끗한 작업 디렉터리에서 시작했다. AWS 묶음의 출처·해시·검증 범위는 [가져오기 검증](../aws/import-validation.md)에 별도 기록한다.

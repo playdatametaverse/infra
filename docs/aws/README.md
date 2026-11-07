@@ -1,75 +1,76 @@
 # AWS 구성
 
-[통합 README](../../README.md) · [홈서버 README](../home-server/README.md) · [전체 구성 계획](../architecture.md)
+[통합 README](../../README.md) · [Terraform 실행 안내](../../srcs/aws/terraform/README.md) · [검증 기록](terraform-validation.md)
 
-AWS Ubuntu 환경의 Nginx·배스천·Kubernetes·Spark와 S3 구성안이다. 현재 EC2는 9대 구성이며 전체 사양·배치·연결 방식은 최종 확정 전이다. 이 문서는 AWS 자원 생성이나 배포 완료 기록이 아니다.
+2026-11-07 대화에서 확정한 구성이다. 사용자가 platform을 적용한 뒤 실제 AWS에서 EC2 6대의 상태 검사, NAT·S3 Endpoint 각 4개, 피어링 10개, S3 보호 설정과 state 저장을 확인했다. EIP 연결 후 재계획에서 나타난 EC2 교체 차이를 코드에서 수정하고 실제 plan의 No changes를 확인했다. **후속 Ansible·서비스 배포와 실제 서버 간 통신 검증은 아직이다.**
 
-## 구성안
+이 문서는 **무엇을 구성하는지** 보는 기준 문서다. 실제 입력·명령·S3 세부 권한은 [Terraform 실행 안내](../../srcs/aws/terraform/README.md)에 모았다. 보통 이 두 문서만 읽으면 된다. 검증 기록은 검사 근거를 볼 때, [파일별 라우팅](../conf-routing/aws/README.md)은 특정 소스를 수정할 때 찾아본다.
 
-| 역할 | EC2 수량 | 상태 |
-| --- | ---: | --- |
-| Nginx | 1 | `t3.medium` 구성안, 도메인·API 요청 분기 |
-| 별도 배스천 | 1 | Nginx와 다른 EC2, AWS 서버 관리 접속 |
-| Kubernetes 마스터 | 1 | 사양 미정 |
-| Kubernetes 워커 | 3 | 사양 미정 |
-| 별도 Spark 클러스터 | 3 | 마스터·워커와 별도의 EC2, 사양 미정 |
-| 합계 | **9** | 최종 배포 확정 전 |
+## 계정과 사양
 
-Kubernetes 마스터 1대·워커 3대·별도 Spark 3대가 합계 7대다. Kubernetes와 Spark 노드 사이의 상세 실행·제어 관계는 미정이다.
+| 계정 | 역할 | 사양 | 디스크 |
+| --- | --- | --- | --- |
+| 1 | Nginx | t3.medium | 루트 20GiB |
+| 1 | 별도 배스천 | t3.small | 루트 20GiB |
+| 2 | Kubernetes 마스터 | t3.2xlarge | 루트 40GiB |
+| 3 | Kubernetes 워커 1 | t3.large | 루트 50GiB |
+| 4 | Kubernetes 워커 2 | t3.large | 루트 50GiB |
+| 5 | Kubernetes 워커 3 | t3.large | 루트 50GiB |
+| 2, 선택적 별도 실행 | PostgreSQL 3대 | 각각 t3.small | 각각 루트 20GiB + 데이터 50GiB |
 
-S3는 EC2 안에 설치하는 디스크가 아닌 별도 저장 서비스이며 EC2 수량에 포함하지 않는다. Bronze·Silver·Gold를 모두 S3에 저장한다. 버킷·경로 구분은 아직 정하지 않았다.
+기본 EC2는 6대다. PostgreSQL을 필요 시 별도 생성하면 9대이며 Kafka는 홈서버에 남긴다. Spark는 자체 kubeadm 클러스터의 Pod로 실행하고 EKS를 사용하지 않는다. 모든 T3는 Standard로 제한하며 Unlimited 입력을 거부한다. CPU 크레딧 초과 과금 대신 소진 시 성능 제한을 허용한다.
 
-## 요청과 데이터 처리
+## 네트워크
 
-- bootcamp·광고 도메인 요청을 Nginx에서 받고, 도메인·API에 따라 홈서버의 이동·서비스·광고 서버로 분기해 요청·응답을 전달한다.
-- Spark와 홈서버 Kafka는 양방향으로 데이터를 주고받는다.
-- Spark가 Kafka 데이터를 받아 S3 Bronze에 저장한다. Kafka가 S3에 직접 적재하지 않는다.
-- Spark가 일정 주기로 S3 Bronze를 읽고 가공해 Silver에 저장하고, Silver를 읽고 가공해 Gold에 저장한다. 실제 주기는 미정이다.
-- 별도 배스천은 AWS 서버 전체에 관리 접속할 수 있도록 한다. S3 조회·다운로드·업로드 권한도 부여할 계획이지만, 평소 파일 작업 흐름에는 포함하지 않는다.
-- 홈서버의 Prometheus·Grafana·Jenkins PC는 배스천을 포함한 AWS 서버 전체와 통신해야 한다. S3 모니터링 포함 여부는 미정이다.
+- 서울 리전, 다섯 계정 모두 동일 물리 AZ ID 하나. VPC는 계정별 /16이며 기존 AWS·홈서버·WireGuard·Pod·Service 대역과 겹치지 않아야 한다.
+- 각 VPC에 public/private 서브넷 하나씩, 피어링은 총 10개와 양방향 경로를 만든다. 계정별 같은 AZ 이름이 같은 위치를 의미한다고 가정하지 않는다.
+- 계정 2~5의 단일 AZ에 NAT Gateway 하나씩 총 4개. 일반 인터넷 통신은 NAT를 사용하며 배스천 프록시가 필수 출구가 아니다.
+- 같은 네 VPC에 S3 Gateway Endpoint 하나씩. 계정 1 데이터 버킷 접근은 NAT를 거치지 않는다. Endpoint는 IAM 권한을 대신하지 않는다.
+- Nginx와 배스천에 EIP 하나씩, NAT용 EIP 4개로 기본 공인 IPv4 6개. 사설 Kubernetes 노드에는 공인 IP를 주지 않는다.
+- 관리 SSH는 관리자 CIDR → 배스천 → 다른 노드 순서. 서비스 통신은 필요한 포트를 따로 허용한다.
+- 외부 출발지는 관리 SSH 1개, 홈서버 WireGuard 1개(관리자와 같은 공인 IP), 웹서비스 7개로 구분한다. HTTP 80은 SG에서 웹 목록만 허용한다. HTTPS 443은 OIDC 문서용으로 연결을 열고 후속 Nginx에서 서비스 경로를 웹 목록으로 제한한다. Terraform 출력은 설정 요구사항이며 실제 Nginx 제한은 아직 적용하지 않았다.
+- Calico VXLAN을 사용한다. 프로젝트 +5 기준의 VXLAN 4794/UDP 등은 후속 Ansible의 수신 설정과 맞춰야 한다.
 
-AWS와 홈서버 사이의 실제 연결 경로·접근 주소는 추가 확인 대상이다.
+## 앱·데이터·인증 경로
 
-## PostgreSQL 독립 구축 대안
+~~~text
+외부 사용자 → AWS Nginx → WireGuard → 이동 .199 / 서비스 .200
 
-필요하면 PostgreSQL만 AWS에 별도 클러스터로 구축할 수 있게 한다. 홈서버와 AWS를 하나의 클러스터로 묶지 않으며, Kafka의 AWS 이전은 이 대안에 포함하지 않는다.
+앱 → HAProxy → PostgreSQL
+PostgreSQL → Debezium/Kafka Connect → Kafka .201/.202/.203
+Spark 워커 → WireGuard → AWS 배스천 → WireGuard → 각 Kafka 노드
+Kafka에서 읽은 데이터 → Spark → S3 Bronze → Silver → Gold
+PC 운영자 → 배포 역할 → S3 apps/<release>
+탐색 앱 → 읽기 전용 역할 → S3 결과
 
-AWS PostgreSQL Ansible은 PostgreSQL 3노드·etcd 3멤버·HAProxy를 사용하는 예시 inventory를 제공하며 기본 예시에서는 같은 EC2 3대에 배치한다. 실제 EC2 선택·사양·사설 IP는 미정이고 위 EC2 9대 구성안에는 포함하지 않았다. 기존 데이터 이전 방법과 두 환경의 동시 사용 여부도 아직 정하지 않았다.
+인증: Kubernetes 서비스 계정 토큰 → AWS STS → 작업별 임시 권한
+공개 검증 문서: 기존 Nginx의 별도 HTTPS OIDC 경로
+~~~
 
-## 포트와 접속
+홈서버 Kafka 3대 각각에 WireGuard를 설치한다. .199/.200을 Kafka 통로로 사용하거나 Tailscale을 섞지 않는다. WG 키·주소·라우팅·Kafka AWS용 listener는 후속 Ansible 대상이다. 광고 .204의 구체적인 Nginx 연결 경로는 이번 .199/.200 터널 확정에 포함하지 않는다.
 
-AWS Ubuntu에서는 서비스 자체의 수신 포트를 기존 기준값보다 5 높게 설정한다. HTTP `80`·HTTPS `443`은 유지한다. 홈서버의 Windows → WSL 포트 프록시 방식은 사용하지 않는다.
+앱 event 브랜치와 feat/15 파이프라인은 서로 다른 확인 기준이다. 확인한 feat/15 c0d9d3f의 Step1은 MySQL용 CDC이며 PostgreSQL용 전환은 남아 있다. Step2는 Kafka를 읽고 Delta에 저장하며 RustFS 전용 인증·배포 설정을 AWS S3/OIDC로 바꿔야 한다. 역방향 Kafka 발행·DB 반영을 이번 코드의 구현 기능으로 표시하지 않는다.
 
-| 서비스 예시 | AWS 수신 포트 |
-| --- | ---: |
-| SSH | 27 |
-| Nginx HTTP·HTTPS | 80·443 |
-| PostgreSQL을 구축하는 경우 | 5437 |
+## S3 권한
 
-Kubernetes와 PostgreSQL 구성요소별 번호는 [포트 구성](../security/ports.md)을 참고한다. Spark 포트는 실행 방식과 함께 추가 확인한다. 번호 배정만으로 해당 서비스를 인터넷에 공개하지 않는다.
+계정 1에 서비스 데이터 버킷과 별도 Terraform state 버킷을 둔다. 서비스 데이터 접근 대상은 Spark 작업·PC 배포 작업·결과 탐색 앱뿐이다. Nginx·배스천·홈서버 앱·Kafka에는 데이터 S3 역할을 주지 않는다.
 
-## Ansible 구성 계획
+Bronze·Silver·Gold는 자기 출력/checkpoint/상태 기록에 쓰고 필요한 앞 단계만 읽는다. 탐색 앱은 결과 읽기 전용, PC 배포 역할은 특정 release 코드 읽기·업로드만 허용한다. 상세 prefix와 권한은 [Terraform 안내](../../srcs/aws/terraform/README.md#s3-접근-범위)를 따른다. OIDC의 subject/audience를 명시하고 서비스 계정별로 IAM 역할을 분리한다. S3 데이터는 Nginx를 경유하지 않는다.
 
-AWS용 Ansible은 홈서버용과 독립된 구성으로 둔다. Spark는 AWS 전용 구축 대상으로 다루며, 현재 우선 작업인 홈서버 Kafka·PostgreSQL 구축과 분리한다.
+## 실행 경계와 후속 작업
 
-PostgreSQL의 공통 설치·클러스터 구성 로직은 재사용하고, AWS 대상 사설 IP·SSH 접속 정보·수신 및 접속 안내 주소·포트·데이터 경로는 환경 설정으로 받는다. 역할 내부에 특정 IP나 Kafka와의 동일 장비 배치를 강제하지 않는다.
+실행 순서는 state 버킷 준비 → 기본 인프라 생성 → Nginx의 HTTPS 인증 문서 준비 후 OIDC 역할 적용이다. PostgreSQL 대안은 필요할 때만 별도로 실행한다. 폴더별 담당 자원과 분리 이유는 [실행 루트](../../srcs/aws/terraform/README.md#실행-루트)에 정리했다.
 
-`srcs/ansible/aws/postgresql.yml`과 공통 PostgreSQL·Patroni·etcd·HAProxy 역할을 작성했다. [AWS 실행 안내](../../srcs/ansible/aws/README.md)를 따라 주소·인증·허용 대역을 지정한다. AWS 자원 생성·SSH 포트 변경·보안 그룹 생성과 Nginx·Spark·Kubernetes 구축 코드는 이번 PostgreSQL 실행 파일에 포함하지 않는다. 실제 EC2 배포는 수행하지 않았다.
+이번 Terraform 작업에서는 Ansible을 수정·실행하지 않았다. 기존 [AWS PostgreSQL Ansible](../../srcs/ansible/aws/README.md)과 [가져온 공통 역할](../../srcs/aws/ansible/README.md)은 이미 있지만, 새 Terraform 출력과 연결한 배포는 아직이다. Kubernetes 스왑 비활성화 및 재부팅 후 유지, kubelet failSwapOn=true, WireGuard·kubeadm·CNI·Spark·S3 임시 인증을 후속 작업에서 적용한다. Terraform 완료 보고 후 Ansible, 다음 Prometheus·Grafana, 마지막 Jenkins 순서다.
 
-## 추가 확인할 내용
+모니터링은 홈서버 Prometheus가 배스천 경유 지속 SSH 포워딩으로 AWS 지표를 수집하는 계획이다. Terraform은 노드 exporter 수집용 포트만 준비하며 터널·exporter 설치를 하지 않는다.
 
-- AWS 리전·네트워크 배치·EC2 사양·사설 IP·구매 방식·실행시간.
-- Nginx의 실제 도메인과 API별 분기 조건, 홈서버 연결 방식.
-- Kubernetes와 별도 Spark 노드의 실행 관계, Spark 작업 주기·포트.
-- S3 버킷·경로·저장량·보존기간·권한과 모니터링 포함 여부.
-- 배스천·모니터링·Jenkins 및 서비스별 계정·인증·허용 범위.
-- PostgreSQL AWS 대안의 실제 사용 여부와 세부 클러스터 설정.
+자동 확장은 이번 범위에 없다. future_worker_inputs 출력으로 계정 3~5의 subnet·SG·AMI·사양·API·WireGuard 연결 정보를 제공한다. 고정 노드와 미래 확장 노드의 관리 태그를 구분하고, 이후 Launch Template·가입·Ready 확인·안전한 축소를 연결한다.
 
-비용 문서의 기존 항목·계산식은 미확정 참고다. 위 입력값을 확인하기 전에는 사용량이나 금액을 임의로 계산하지 않는다.
+## 운영·비용
 
-## 관련 문서
+사용 예정은 한 주 월~금, 한국시간 08:30~22:00이다. 시작·중지·종료일 정리 자동화는 아직 없다. 준비 부팅 시간과 실제 생성/삭제 시각은 별도다.
 
-- [포트 구성](../security/ports.md)
-- [방화벽 규칙](../security/firewall-rules.md)
-- [보안 규칙](../security/security-rules.md)
-- [비용 구성](../cost-plan.md)
+과거 NAT 없는 약 5.4만 원 견적은 현재 사양에 적용하지 않는다. 마스터 사양 변경·NAT 4개·공인 IPv4 6개·기본 루트 EBS 230GiB·S3 버전 보관과 실제 전송량으로 다시 산정해야 한다. 선택 DB는 루트 60GiB+데이터 150GiB 및 EC2 3대가 추가된다. CPU Standard는 CPU 크레딧 초과 요금만 제한하며 NAT·EBS·S3·공인 IP·통신 요금은 별도다. EC2를 중지해도 생성된 NAT 등의 요금은 남는다.
+
+데이터 EBS와 state 버킷은 삭제 방지, 데이터 S3는 자동 비우기 금지다. 금요일 종료 시 데이터·state 보존과 자원 정리 절차를 별도로 정해야 한다. [비용 문서](../cost-plan.md)
