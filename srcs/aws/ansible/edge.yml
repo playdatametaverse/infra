@@ -1,0 +1,37 @@
+---
+# All AWS peers must be present: public keys are exchanged between these plays.
+- name: Validate inventory and prepare AWS WireGuard keys
+  hosts: bastion:nginx:workers
+  become: true
+  any_errors_fatal: true
+  pre_tasks:
+    - name: Require the complete AWS edge inventory
+      ansible.builtin.assert:
+        that:
+          - groups['bastion'] | length == 1
+          - groups['nginx'] | length == 1
+          - groups['workers'] | length == 3
+          - ansible_play_hosts_all | sort == (groups['bastion'] + groups['nginx'] + groups['workers']) | unique | sort
+          - ansible_facts.distribution == 'Ubuntu'
+          - ansible_facts.distribution_version == '24.04'
+          - not ansible_check_mode
+        fail_msg: Run the full inventory without --limit or --check; use --syntax-check for local validation.
+  tasks:
+    - name: Prepare stable keys without configuring peers yet
+      ansible.builtin.include_role:
+        name: wireguard
+        tasks_from: prepare
+
+- name: Configure AWS tunnels and scoped forwarding
+  hosts: bastion:nginx:workers
+  become: true
+  any_errors_fatal: true
+  roles:
+    - wireguard
+
+- name: Configure Nginx maintenance or application ingress
+  hosts: nginx
+  become: true
+  any_errors_fatal: true
+  roles:
+    - nginx_edge

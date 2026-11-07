@@ -1,0 +1,40 @@
+---
+# Agreed ranges. AWS keys are generated on their EC2 and never stored here.
+wg_port: 51825
+wg_mtu: 1380
+wg_home_public_cidr: 222.112.208.69/32
+wg_interface: "{{ 'wg-app' if inventory_hostname in groups['nginx'] else 'wg-data' }}"
+wg_addresses:
+  nginx-1: 10.200.0.1
+  bastion-1: 10.200.1.1
+  worker-1: 10.200.1.11
+  worker-2: 10.200.1.12
+  worker-3: 10.200.1.13
+wg_app_addresses: [10.200.0.199, 10.200.0.200]
+wg_kafka_addresses: [10.200.1.201, 10.200.1.202, 10.200.1.203]
+# Optional later: [{address: 10.200.0.199, public_key: '<home-generated public key>'}]
+wg_app_home_peers: []
+# Same shape, using wg_kafka_addresses; home peers initiate to the bastion EIP.
+wg_kafka_home_peers: []
+wg_kafka_ports: [9092]
+# Reserved for the Kubernetes extension. This EC2-only implementation rejects nonempty values.
+wg_pod_cidrs: []
+
+nginx_domain: bootcampmetaverse.site
+nginx_allowed_cidrs:
+  - 222.112.208.66/32
+  - 222.112.208.67/32
+  - 222.112.208.68/32
+  - 222.112.208.69/32
+  - 222.112.208.70/32
+  - 222.112.208.71/32
+  - 222.112.208.72/32
+# Gabia DNS/certificate setup is deferred. No self-signed certificate is issued.
+nginx_tls_enabled: false
+nginx_certificate: /etc/nginx/tls/fullchain.pem
+nginx_certificate_key: /etc/nginx/tls/privkey.pem
+# Enable only after home peers and real app ports have been checked.
+nginx_proxy_enabled: false
+nginx_routes: []
+# Later example: [{path: '/', target: 'http://10.200.0.199:8000'}]
+# OIDC documents are not published until Kubernetes has supplied the real keys.

@@ -61,7 +61,9 @@ Bronze·Silver·Gold는 자기 출력/checkpoint/상태 기록에 쓰고 필요�
 
 실행 순서는 state 버킷 준비 → 기본 인프라 생성 → Nginx의 HTTPS 인증 문서 준비 후 OIDC 역할 적용이다. PostgreSQL 대안은 필요할 때만 별도로 실행한다. 폴더별 담당 자원과 분리 이유는 [실행 루트](../../srcs/aws/terraform/README.md#실행-루트)에 정리했다.
 
-이번 Terraform 작업에서는 Ansible을 수정·실행하지 않았다. 기존 [AWS PostgreSQL Ansible](../../srcs/ansible/aws/README.md)과 [가져온 공통 역할](../../srcs/aws/ansible/README.md)은 이미 있지만, 새 Terraform 출력과 연결한 배포는 아직이다. Kubernetes 스왑 비활성화 및 재부팅 후 유지, kubelet failSwapOn=true, WireGuard·kubeadm·CNI·Spark·S3 임시 인증을 후속 작업에서 적용한다. Terraform 완료 보고 후 Ansible, 다음 Prometheus·Grafana, 마지막 Jenkins 순서다.
+후속 작업으로 [AWS WireGuard·Nginx Ansible](../../srcs/aws/ansible/README.md)을 작성했다. EC2 Nginx·배스천·워커 3대의 터널과 HTTP 점검 페이지를 먼저 준비하며 홈서버 설치·Kubernetes 설치는 포함하지 않는다. 앱 터널은 10.200.0.0/24, Kafka 터널은 10.200.1.0/24를 사용한다. bootcampmetaverse.site의 가비아 DNS·인증서는 나중에 준비하므로 TLS·앱 프록시는 기본 비활성이다. [로컬 검증 기록](edge-validation.md)은 실제 AWS 배포·통신 완료를 의미하지 않는다.
+
+기존 [AWS PostgreSQL Ansible](../../srcs/ansible/aws/README.md)은 독립 실행 구성을 유지한다. Kubernetes 스왑 비활성화 및 재부팅 후 유지, kubelet failSwapOn=true, kubeadm·CNI·Spark·S3 임시 인증을 후속 작업에서 적용한다. 워커에 WireGuard를 설치해도 Pod 통신은 Calico·SNAT·NetworkPolicy 검증 후 연결한다. Terraform 완료 보고 후 Ansible, 다음 Prometheus·Grafana, 마지막 Jenkins 순서다.
 
 모니터링은 홈서버 Prometheus가 배스천 경유 지속 SSH 포워딩으로 AWS 지표를 수집하는 계획이다. Terraform은 노드 exporter 수집용 포트만 준비하며 터널·exporter 설치를 하지 않는다.
 

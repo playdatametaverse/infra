@@ -1,0 +1,118 @@
+---
+- name: Require key preparation for every AWS peer
+  ansible.builtin.assert:
+    that:
+      - hostvars[item].wg_public_key is defined
+      - hostvars[item].wg_key_file is defined
+  loop: "{{ groups['bastion'] + groups['nginx'] + groups['workers'] }}"
+
+- name: Reject duplicate identities across AWS and home peers
+  ansible.builtin.assert:
+    that:
+      - (groups['bastion'] + groups['nginx'] + groups['workers']) | map('extract', hostvars, 'wg_public_key') | unique | length == 5
+      - (wg_app_home_peers + wg_kafka_home_peers) | map(attribute='public_key') | intersect((groups['bastion'] + groups['nginx'] + groups['workers']) | map('extract', hostvars, 'wg_public_key') | list) | length == 0
+
+- name: Enable forwarding on hub and future workload nodes
+  when: inventory_hostname not in groups['nginx']
+  block:
+    - name: Persist IPv4 forwarding
+      ansible.builtin.copy:
+        dest: /etc/sysctl.d/80-metaverse-wireguard.conf
+        content: "net.ipv4.ip_forward = 1\n"
+        owner: root
+        group: root
+        mode: '0644'
+    - name: Read current forwarding setting
+      ansible.builtin.command: sysctl -n net.ipv4.ip_forward
+      register: wg_forwarding
+      changed_when: false
+    - name: Activate forwarding when disabled
+      ansible.builtin.command: sysctl -w net.ipv4.ip_forward=1
+      when: wg_forwarding.stdout | trim != '1'
+      changed_when: true
+
+- name: Install scoped rules without flushing other tables
+  ansible.builtin.template:
+    src: wireguard.nft.j2
+    dest: /etc/wireguard/metaverse.nft
+    owner: root
+    group: root
+    mode: '0600'
+    validate: /usr/sbin/nft -c -f %s
+  notify: Reload WireGuard firewall
+
+- name: Install persistent firewall service
+  ansible.builtin.copy:
+    dest: /etc/systemd/system/metaverse-wireguard-firewall.service
+    owner: root
+    group: root
+    mode: '0644'
+    content: |
+      [Unit]
+      Description=Scoped Metaverse WireGuard rules
+      After=network-pre.target
+      Before=wg-quick@{{ wg_interface }}.service
+      [Service]
+      Type=oneshot
+      RemainAfterExit=yes
+      ExecStart=/usr/sbin/nft -f /etc/wireguard/metaverse.nft
+      ExecReload=/usr/sbin/nft -f /etc/wireguard/metaverse.nft
+      [Install]
+      WantedBy=multi-user.target
+
+- name: Enable scoped firewall before bringing up tunnel
+  ansible.builtin.systemd_service:
+    name: metaverse-wireguard-firewall
+    enabled: true
+    state: started
+    daemon_reload: true
+
+- name: Require the firewall when starting the tunnel
+  ansible.builtin.file:
+    path: "/etc/systemd/system/wg-quick@{{ wg_interface }}.service.d"
+    state: directory
+    mode: '0755'
+
+- name: Order firewall and WireGuard on boot
+  ansible.builtin.copy:
+    dest: "/etc/systemd/system/wg-quick@{{ wg_interface }}.service.d/firewall.conf"
+    content: "[Unit]\nRequires=metaverse-wireguard-firewall.service\nAfter=metaverse-wireguard-firewall.service\n"
+    mode: '0644'
+  notify: Restart WireGuard
+
+- name: Write tunnel configuration without exposing private key
+  ansible.builtin.template:
+    src: wg.conf.j2
+    dest: "/etc/wireguard/{{ wg_interface }}.conf"
+    owner: root
+    group: root
+    mode: '0600'
+  no_log: true
+  diff: false
+  notify: Restart WireGuard
+
+- name: Apply pending firewall and tunnel changes
+  ansible.builtin.meta: flush_handlers
+
+- name: Keep WireGuard enabled and running
+  ansible.builtin.systemd_service:
+    name: "wg-quick@{{ wg_interface }}"
+    enabled: true
+    state: started
+    daemon_reload: true
+
+- name: Check that the interface has the expected public key
+  ansible.builtin.command: "wg show {{ wg_interface }} public-key"
+  register: wg_running_key
+  changed_when: false
+  failed_when: wg_running_key.stdout | trim != wg_public_key
+
+- name: Verify worker can reach the bastion over the tunnel
+  ansible.builtin.command:
+    argv: [ping, -I, "{{ wg_interface }}", -c, '2', -W, '3', "{{ wg_addresses[groups['bastion'][0]] }}"]
+  when: inventory_hostname in groups['workers']
+  register: wg_hub_ping
+  changed_when: false
+  retries: 5
+  delay: 3
+  until: wg_hub_ping.rc == 0

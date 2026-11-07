@@ -2,12 +2,26 @@
 
 [통합 라우팅](../ROUTING-README.md) · [AWS 작업 안내](../../../srcs/aws/README.md) · [Terraform 검증](../../aws/terraform-validation.md) · [최초 가져오기 검증](../../aws/import-validation.md)
 
-소스 기준은 `srcs/aws/`, 대응 문서 기준은 `docs/conf-routing/aws/files/`다. 상대경로와 확장자를 유지하고 `.md`를 덧붙인다. 총 64개 소스와 문서가 1:1 대응한다. Ansible·확장 참고 코드는 이번 작업에서 수정하지 않았다.
+소스 기준은 `srcs/aws/`, 대응 문서 기준은 `docs/conf-routing/aws/files/`다. 상대경로와 확장자를 유지하고 `.md`를 덧붙인다. 총 78개 소스와 문서가 1:1 대응한다. Ansible 접속 점검에 AWS WireGuard·Nginx 구성·검증을 추가했으며 기존 공통 역할과 확장 참고 코드는 유지했다. [Ansible 재사용 검토](../../aws/ansible-reuse.md)를 참고한다.
 
 이 목록은 특정 파일을 찾기 위한 색인이다. 일반적인 구성 확인은 [AWS 구성](../../aws/README.md), 배포 입력과 명령은 [Terraform 실행 안내](../../../srcs/aws/terraform/README.md)만 먼저 읽는다. 파일별 문서는 기존 프로젝트의 1:1 대응 규칙을 적용한 것이며, 각각 별도 실행 단계를 뜻하지 않는다.
 
 | 소스 | 대응 문서 | 역할 |
 | --- | --- | --- |
+| [ansible/edge.yml](../../../srcs/aws/ansible/edge.yml) | [문서](files/ansible/edge.yml.md) | AWS Nginx·배스천·워커 3대 전체를 대상으로 키 준비 → 터널·nft 설정 → Nginx 순서로 실행한다. Ubuntu 24.04와 전체 호스트 선택을 확인하고 --check를 거부한다. 컨트롤 노드·홈서버·Kubernetes에는 적용하지 않는다. |
+| [ansible/verify-edge.yml](../../../srcs/aws/ansible/verify-edge.yml) | [문서](files/ansible/verify-edge.yml.md) | 서비스별 is-enabled·is-active, WireGuard 공개키·전용 nft 테이블·워커→배스천 ping, Nginx 구문·로컬 상태·접근 제한을 확인한다. 키 생성이나 설정 변경은 하지 않으며 실제 SSH 접속이 필요하다. |
+| [ansible/inventory/group_vars/all/edge.yml](../../../srcs/aws/ansible/inventory/group_vars/all/edge.yml) | [문서](files/ansible/inventory/group_vars/all/edge.yml.md) | 합의한 앱 10.200.0.0/24·Kafka 10.200.1.0/24 주소, UDP 51825, MTU 1380, 홈 피어 공개키 목록, Kafka 포트와 Nginx IP 제한·도메인·기능 스위치를 정의한다. 홈 피어는 빈 목록, TLS·프록시는 false가 기본이다. Pod CIDR은 예약 입력으로 빈 목록만 허용한다. |
+| [ansible/roles/wireguard/tasks/prepare.yml](../../../srcs/aws/ansible/roles/wireguard/tasks/prepare.yml) | [문서](files/ansible/roles/wireguard/tasks/prepare.yml.md) | 주소·인터페이스·피어 입력을 검사하고 기존 pkg 역할로 도구를 설치한다. 키 파일이 없을 때만 생성하며 0700 디렉터리·0600 키를 유지한다. 개인키는 no_log로 메모리에서 읽고 공개키를 계산해 호스트 fact로 공유한다. fact cache에는 쓰지 않는다. |
+| [ansible/roles/wireguard/tasks/main.yml](../../../srcs/aws/ansible/roles/wireguard/tasks/main.yml) | [문서](files/ansible/roles/wireguard/tasks/main.yml.md) | 모든 AWS 공개키 준비와 중복 없는 피어 신원을 검사한다. 배스천·워커 IP 전달을 켜고 전용 nft 규칙·systemd 의존성·WireGuard 설정을 배치한다. 변경 시 handler로 적용하고 자동 시작·실행 키·워커의 터널 ping을 확인한다. 설정 템플릿에는 no_log와 diff=false를 사용한다. |
+| [ansible/roles/wireguard/handlers/main.yml](../../../srcs/aws/ansible/roles/wireguard/handlers/main.yml) | [문서](files/ansible/roles/wireguard/handlers/main.yml.md) | metaverse-wireguard-firewall 서비스를 reload하고 변경된 wg-quick 인터페이스를 restart한다. 핸들러 선언 순서대로 방화벽을 먼저 반영한다. 설정이 바뀌면 터널이 잠시 끊길 수 있다. |
+| [ansible/roles/wireguard/templates/wg.conf.j2](../../../srcs/aws/ansible/roles/wireguard/templates/wg.conf.j2) | [문서](files/ansible/roles/wireguard/templates/wg.conf.j2.md) | 각 EC2의 /32 주소·고정 포트·보존 키·MTU를 출력한다. 워커는 배스천 사설 endpoint와 hub/Kafka /32만 AllowedIPs로 사용한다. 배스천은 워커와 등록된 Kafka 피어, Nginx는 등록된 앱 피어만 받는다. 홈 피어 endpoint는 접속 시 학습하며 SaveConfig·기본 경로·DNS 설정은 넣지 않는다. |
+| [ansible/roles/wireguard/templates/wireguard.nft.j2](../../../srcs/aws/ansible/roles/wireguard/templates/wireguard.nft.j2) | [문서](files/ansible/roles/wireguard/templates/wireguard.nft.j2.md) | metaverse_wg 테이블만 원자적으로 교체한다. UDP 51825의 출발지를 제한하고 인터페이스로 들어오는 응답·ICMP 외 호스트 접근을 차단한다. 배스천에서 워커→Kafka의 명시한 TCP 포트·ICMP만 전달하고 터널의 나머지 forwarding은 차단한다. 다른 테이블과 기본 경로, SSH는 관리하지 않는다. |
+| [ansible/roles/nginx_edge/tasks/main.yml](../../../srcs/aws/ansible/roles/nginx_edge/tasks/main.yml) | [문서](files/ansible/roles/nginx_edge/tasks/main.yml.md) | 도메인·IP·TLS 파일·앱 경로와 홈 피어 등록을 검사한다. 기본 사이트 자동 시작을 막고 Nginx를 설치한다. 정적 점검 문서와 전체 후보 설정을 만들고 nginx -t 통과 후 백업을 남겨 nginx.conf로 반영한다. 서비스 자동 시작과 healthz 200·비허용 요청 403을 확인한다. |
+| [ansible/roles/nginx_edge/handlers/main.yml](../../../srcs/aws/ansible/roles/nginx_edge/handlers/main.yml) | [문서](files/ansible/roles/nginx_edge/handlers/main.yml.md) | 검증·반영된 nginx.conf를 사용하도록 nginx 서비스를 reload한다. |
+| [ansible/roles/nginx_edge/templates/nginx.conf.j2](../../../srcs/aws/ansible/roles/nginx_edge/templates/nginx.conf.j2) | [문서](files/ansible/roles/nginx_edge/templates/nginx.conf.j2.md) | 전용 Nginx 전체 설정이다. 지정 IPv4만 정적 점검 페이지에 접근하고 healthz는 loopback만 허용한다. TLS를 켜면 443과 준비된 인증서를 사용한다. 프록시는 HTTPS에서만 켜며 헤더와 WebSocket 전달을 설정한다. HTTP는 점검 페이지를 유지하고 OIDC 예외·기본 사이트 include는 넣지 않는다. |
+| [ansible/ansible.cfg](../../../srcs/aws/ansible/ansible.cfg) | [문서](files/ansible/ansible.cfg.md) | 로컬 인벤토리·역할·Python 및 SSH 연결 설정 |
+| [ansible/inventory/hosts.example.yml](../../../srcs/aws/ansible/inventory/hosts.example.yml) | [문서](files/ansible/inventory/hosts.example.yml.md) | AWS 6대·SSH 27·배스천 경유 접속 예제 |
+| [ansible/preflight.yml](../../../srcs/aws/ansible/preflight.yml) | [문서](files/ansible/preflight.yml.md) | 배스천부터 SSH·Python·Ubuntu·sudo 점검, 설치 역할 호출 없음 |
 | [.gitattributes](../../../srcs/aws/.gitattributes) | [문서](files/.gitattributes.md) | Bash 스크립트의 LF 줄바꿈을 Git 체크아웃에서도 유지한다. |
 | [.gitignore](../../../srcs/aws/.gitignore) | [문서](files/.gitignore.md) | 실제 tfvars·state·plan·키·로컬 backend 설정·도구 초기화 파일을 Git에서 제외한다. |
 | [README.md](../../../srcs/aws/README.md) | [문서](files/README.md.md) | AWS 소스 진입점. 구성 설명·실행 안내를 우선 안내하고 나머지 자료로 연결한다. |
