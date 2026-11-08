@@ -1,0 +1,50 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - calico.yaml
+patches:
+  - patch: |-
+      apiVersion: v1
+      kind: ConfigMap
+      metadata:
+        name: calico-config
+        namespace: kube-system
+      data:
+        calico_backend: vxlan
+        veth_mtu: {{ k8s_mtu | string | to_json }}
+  - patch: |-
+      apiVersion: apps/v1
+      kind: DaemonSet
+      metadata:
+        name: calico-node
+        namespace: kube-system
+      spec:
+        template:
+          spec:
+            containers:
+              - name: calico-node
+                env:
+                  - name: CLUSTER_TYPE
+                    value: k8s
+                  - name: IP_AUTODETECTION_METHOD
+                    value: kubernetes-internal-ip
+                  - name: CALICO_IPV4POOL_CIDR
+                    value: {{ k8s_pod_cidr | to_json }}
+                  - name: CALICO_IPV4POOL_IPIP
+                    value: Never
+                  - name: CALICO_IPV4POOL_VXLAN
+                    value: Always
+                  - name: CALICO_IPV4POOL_NAT_OUTGOING
+                    value: "true"
+                  - name: FELIX_VXLANPORT
+                    value: {{ k8s_vxlan_port | string | to_json }}
+                  - name: FELIX_IPTABLESBACKEND
+                    value: NFT
+                  - name: FELIX_BPFENABLED
+                    value: "false"
+                livenessProbe:
+                  exec:
+                    command: [calico, component, node, health, --felix-live]
+                readinessProbe:
+                  exec:
+                    command: [calico, component, node, health, --felix-ready]

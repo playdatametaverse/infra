@@ -1,0 +1,14 @@
+apiVersion: kubeadm.k8s.io/v1beta4
+kind: JoinConfiguration
+discovery:
+  bootstrapToken:
+    apiServerEndpoint: {{ k8s_endpoint | to_json }}
+    token: {{ k8s_join_command.stdout.split()[k8s_join_command.stdout.split().index('--token') + 1] | to_json }}
+    caCertHashes:
+      - {{ k8s_join_command.stdout.split()[k8s_join_command.stdout.split().index('--discovery-token-ca-cert-hash') + 1] | to_json }}
+nodeRegistration:
+  name: {{ inventory_hostname }}
+  criSocket: unix:///run/containerd/containerd.sock
+  kubeletExtraArgs:
+    - name: node-ip
+      value: {{ ansible_host | to_json }}

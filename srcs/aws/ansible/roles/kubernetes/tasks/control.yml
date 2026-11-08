@@ -1,0 +1,29 @@
+---
+- name: Write kubeadm initialization configuration
+  ansible.builtin.template:
+    src: init.yml.j2
+    dest: /etc/kubernetes/metaverse-init.yml
+    mode: '0600'
+
+- name: Validate kubeadm configuration
+  ansible.builtin.command: kubeadm config validate --config /etc/kubernetes/metaverse-init.yml
+  changed_when: false
+
+- name: Pull required images before initializing and report registry errors
+  ansible.builtin.command: kubeadm config images pull --config /etc/kubernetes/metaverse-init.yml
+  args:
+    creates: /etc/kubernetes/admin.conf
+
+- name: Initialize only when no admin kubeconfig exists
+  ansible.builtin.command: kubeadm init --config /etc/kubernetes/metaverse-init.yml --skip-token-print
+  args:
+    creates: /etc/kubernetes/admin.conf
+  no_log: true
+
+- name: Wait for the authenticated API health endpoint
+  ansible.builtin.command: kubectl --kubeconfig=/etc/kubernetes/admin.conf get --raw=/readyz
+  register: k8s_api_health
+  changed_when: false
+  retries: 30
+  delay: 5
+  until: k8s_api_health.rc == 0

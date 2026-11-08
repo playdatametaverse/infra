@@ -5,6 +5,11 @@ terraform {
   }
 }
 variable "name" { type = string }
+variable "display_name" {
+  description = "Optional Name-tag prefix, separate from immutable resource names."
+  type        = string
+  default     = null
+}
 variable "account_key" { type = string }
 variable "vpc_cidr" { type = string }
 variable "az_id" { type = string }
@@ -30,23 +35,27 @@ variable "enable_s3_endpoint" {
   type    = bool
   default = false
 }
+locals {
+  display_name = coalesce(var.display_name, var.name)
+}
 module "network" {
   source         = "../network"
-  name           = var.name
+  name           = local.display_name
   cidr           = var.vpc_cidr
   az_ids         = { primary = var.az_id }
   public_subnets = true
   egress         = var.egress
 }
 module "groups" {
-  source = "../security-groups"
-  name   = var.name
-  vpc_id = module.network.vpc_id
-  roles  = toset([for n in var.nodes : n.role])
+  source       = "../security-groups"
+  name         = var.name
+  display_name = local.display_name
+  vpc_id       = module.network.vpc_id
+  roles        = toset([for n in var.nodes : n.role])
 }
 module "compute" {
   source      = "../compute"
-  name        = var.name
+  name        = local.display_name
   ami_id      = var.ami_id
   key_name    = var.key_name
   public_key  = var.public_key
@@ -68,12 +77,22 @@ resource "aws_vpc_endpoint" "s3" {
   route_table_ids   = values(module.network.route_table_ids)
   policy = jsonencode({
     Version = "2012-10-17"
-    Statement = [{
-      Effect   = "Allow", Principal = "*", Action = ["s3:GetBucketLocation", "s3:ListBucket", "s3:GetObject", "s3:PutObject", "s3:DeleteObject", "s3:AbortMultipartUpload", "s3:ListMultipartUploadParts"]
-      Resource = [var.s3_bucket_arn, "${var.s3_bucket_arn}/*"]
-    }]
+    Statement = [
+      {
+        Effect   = "Allow", Principal = "*", Action = ["s3:GetBucketLocation", "s3:ListBucket", "s3:GetObject", "s3:PutObject", "s3:DeleteObject", "s3:AbortMultipartUpload", "s3:ListMultipartUploadParts"]
+        Resource = [var.s3_bucket_arn, "${var.s3_bucket_arn}/*"]
+      },
+      {
+        # registry.k8s.io redirects AWS image pulls to this regional public bucket.
+        Sid       = "ReadKubernetesImages"
+        Effect    = "Allow"
+        Principal = "*"
+        Action    = ["s3:GetObject"]
+        Resource  = ["arn:aws:s3:::prod-registry-k8s-io-${data.aws_region.current.region}/containers/images/*"]
+      }
+    ]
   })
-  tags = { Name = "${var.name}-s3" }
+  tags = { Name = "${local.display_name}-s3" }
 }
 output "vpc_id" { value = module.network.vpc_id }
 output "subnet_ids" { value = module.network.subnet_ids }

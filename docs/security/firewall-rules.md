@@ -18,7 +18,7 @@
 | 이동 `.199`, 서비스 `.200` | → | PostgreSQL → CDC → Kafka | 확인한 event 앱의 변경 데이터 전달 |
 | 이동 `.199`, 서비스 `.200`, 광고 `.204` 각각 | ↔ | PostgreSQL 클러스터 | 업무 데이터 사용 |
 | PostgreSQL 클러스터 | → | Kafka 클러스터 | Kafka Connect·Debezium CDC 경유 |
-| Kafka 클러스터 | → | AWS Spark | 워커가 WireGuard로 Kafka 구독 |
+| AWS Spark 워커 | → | 배스천 → Kafka | 사설 TCP 중계 → WireGuard로 Kafka 구독 |
 | AWS Spark | → | S3 Bronze | Kafka에서 받은 원본 저장 |
 | S3 Bronze·Silver | → | AWS Spark | 가공할 데이터 읽기 |
 | AWS Spark | → | S3 Silver·Gold | 가공 결과 저장 |
@@ -30,7 +30,7 @@ Kafka가 S3에 직접 적재하는 흐름은 없다. 광고 서버와 Kafka의 �
 
 클러스터 내부 통신으로 Kafka 브로커·컨트롤러 간 연결, PostgreSQL 복제, Patroni·etcd·HAProxy 관련 연결도 필요하다. 각 구성요소의 실제 배치·연결 시작 주체·허용 범위는 상세 설계에서 확인한다.
 
-AWS SG는 [platform 보안그룹 구성](../../srcs/aws/terraform/stacks/platform/security.tf)에 작성했다. 관리자 → 배스천 → 노드 SSH, API·kubelet·Calico VXLAN, WireGuard·exporter·S3 Endpoint 및 NAT용 HTTP/HTTPS를 구분한다. 실제 AWS·호스트 방화벽에는 아직 적용하지 않았다. 터널은 Nginx ↔ .199/.200과 워커 ↔ 배스천 ↔ Kafka .201/.202/.203을 구분한다.
+AWS SG는 [platform 보안그룹 구성](../../srcs/aws/terraform/stacks/platform/security.tf)에 작성했다. 관리자 → 배스천 → 노드 SSH, API·kubelet·Calico VXLAN, WireGuard·exporter·S3 Endpoint 및 NAT용 HTTP/HTTPS를 구분한다. 실제 AWS·호스트 방화벽에는 아직 적용하지 않았다. 터널은 Nginx ↔ .199/.200과 배스천 ↔ Kafka .201/.202/.203을 구분한다. 워커는 WireGuard 없이 배스천 사설 TCP 19092·19093·19094로 연결한다. SG와 배스천 Nginx는 워커 사설 서브넷만 허용하며, 배스천 터널 출력은 Kafka TCP 9094와 ICMP만 허용한다. 홈서버 wg-data 입력도 10.200.1.1에서 자기 터널 IP의 TCP 9094로 오는 연결만 별도로 허용해야 한다.
 
 외부 웹서비스 출발지 7개는 web_client_cidrs, 관리 SSH 출발지는 admin_cidrs, 홈서버 터널 출발지는 home_public_cidrs로 받는다. HTTP 80은 웹 목록만 허용한다. HTTPS 443 SG는 공개 OIDC 문서 접근을 위해 열어 두며 웹서비스 경로의 IP 제한은 후속 Nginx에서 적용한다. 관리 SSH와 홈서버 WireGuard는 같은 단일 공인 /32로 확정했고 로컬 입력에 반영했다.
 
@@ -46,7 +46,7 @@ AWS SG는 [platform 보안그룹 구성](../../srcs/aws/terraform/stacks/platfor
 
 | 확인 항목 | 현재 상태 |
 | --- | --- |
-| AWS와 홈서버 사이의 연결 방식·실제 접근 주소 | WireGuard 확정, 실제 주소·라우팅은 미정 |
+| AWS와 홈서버 사이의 연결 방식·실제 접근 주소 | 앱 10.200.0.0/24, Kafka 10.200.1.0/24. 실제 터널·Kafka listener 연결은 추가 검증 |
 | 관리 PC·AWS 노드의 IP 또는 허용 대역 | 미정 |
 | 앱·포인트 동기화·Spark·모니터링·Jenkins 상세 포트 | 미정 |
 | 서비스별 연결 시작 주체·수신 대상·프로토콜 | 상세 확인 필요 |

@@ -5,19 +5,6 @@ ListenPort = {{ wg_port }}
 PrivateKey = {{ wg_key_file.content | b64decode | trim }}
 MTU = {{ wg_mtu }}
 
-{% if inventory_hostname in groups['workers'] %}
-[Peer]
-PublicKey = {{ hostvars[groups['bastion'][0]].wg_public_key }}
-Endpoint = {{ hostvars[groups['bastion'][0]].private_ip }}:{{ wg_port }}
-AllowedIPs = {{ ([wg_addresses[groups['bastion'][0]]] + wg_kafka_addresses) | map('regex_replace', '$', '/32') | join(', ') }}
-PersistentKeepalive = 25
-{% elif inventory_hostname in groups['bastion'] %}
-{% for worker in groups['workers'] | sort %}
-[Peer]
-PublicKey = {{ hostvars[worker].wg_public_key }}
-AllowedIPs = {{ wg_addresses[worker] }}/32
-{% endfor %}
-{% endif %}
 {% set home_peers = wg_app_home_peers if inventory_hostname in groups['nginx'] else (wg_kafka_home_peers if inventory_hostname in groups['bastion'] else []) %}
 {% for peer in home_peers %}
 [Peer]

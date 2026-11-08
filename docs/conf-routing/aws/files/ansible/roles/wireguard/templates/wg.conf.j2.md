@@ -2,6 +2,6 @@
 
 [소스](../../../../../../../../srcs/aws/ansible/roles/wireguard/templates/wg.conf.j2) · [AWS 목록](../../../../../README.md)
 
-각 EC2의 /32 주소·고정 포트·보존 키·MTU를 출력한다. 워커는 배스천 사설 endpoint와 hub/Kafka /32만 AllowedIPs로 사용한다. 배스천은 워커와 등록된 Kafka 피어, Nginx는 등록된 앱 피어만 받는다. 홈 피어 endpoint는 접속 시 학습하며 SaveConfig·기본 경로·DNS 설정은 넣지 않는다.
+Nginx는 앱 피어 2개, 배스천은 Kafka 피어 3개만 출력한다. 각 피어 AllowedIPs는 해당 홈서버 터널 /32이며 홈서버가 연결을 시작하므로 AWS 설정에 Endpoint·PersistentKeepalive를 넣지 않는다. /32 인터페이스·고정 포트·MTU·보존 개인키를 사용하며 워커 피어·기본 경로·SaveConfig를 넣지 않는다.
 
-[검증 범위](../../../../../../../aws/edge-validation.md)는 로컬 검사이며 실제 AWS 적용·재부팅·홈서버 통신 완료를 의미하지 않는다.
+[검증 범위](../../../../../../../aws/kafka-proxy-validation.md)는 로컬 검사이며 실제 AWS·홈서버 적용 및 Kafka 소비 완료를 의미하지 않는다.

@@ -11,3 +11,5 @@ platform 로컬 입력의 미확정 값을 합의한 값으로 채웠으며 stat
 웹·SSH·WireGuard 출발지 분리와, OIDC 문서만 공개하고 서비스 경로를 제한하는 후속 Nginx 요구사항을 설명한다.
 
 [Terraform 검증 기록](../../../../aws/terraform-validation.md)을 따른다. 실제 AWS 적용·Ansible 실행·통신 성공을 증명하는 문서가 아니다.
+
+Kafka AWS 경로는 워커 사설 TCP → 배스천 Nginx stream → WireGuard → 홈서버 TCP 9094다. 워커 터널은 제거하고 배스천의 브로커별 19092·19093·19094를 사용한다. 최신 실행 조건과 검증 한계는 소스 README를 따른다.

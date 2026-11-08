@@ -2,7 +2,7 @@
 
 게임·광고 서비스, Kafka·PostgreSQL 클러스터, AWS Spark·S3 데이터 처리를 위한 구성 계획과 구축 코드를 관리한다.
 
-홈서버는 Windows 10 + WSL2 Ubuntu 24.04의 8대 구성이다. AWS는 단일 AZ의 초기 EC2 6대와 S3, 계정 2~5의 NAT 4개를 구성했다. 실제 AWS 자원 상태와 Terraform 재계획의 변경 없음까지 확인했다. 필요 시 계정 2에 PostgreSQL t3.small 3대를 별도 생성하는 실행 구성도 준비한다. Kubernetes·WireGuard·Spark 등 후속 서비스 배포는 아직이다.
+홈서버는 Windows 10 + WSL2 Ubuntu 24.04의 8대 구성이다. AWS는 2026-11-08 삭제 후 재생성했으며 단일 AZ의 EC2 6대·NAT 4개, Terraform No changes와 배스천 경유 SSH 사전 점검을 확인했다. 기존 state 버킷은 유지한다. 필요 시 계정 2에 PostgreSQL t3.small 3대를 별도 생성하는 실행 구성도 준비한다. WireGuard·Nginx·Kubernetes Ansible 코드는 작성했으며 실제 서비스 설치·Spark는 후속이다.
 
 **이 문서의 목표 구성과 현재 구현 상태는 다르다.** 홈서버 Kafka 동적 KRaft Ansible과 홈서버·AWS 공통 PostgreSQL 클러스터 역할을 작성했다. PostgreSQL은 Patroni·etcd·HAProxy를 함께 구성하며 환경별 실행 파일을 둔다. 문서의 포트·통신·권한 요구사항은 실제 서버 적용 완료를 의미하지 않는다.
 

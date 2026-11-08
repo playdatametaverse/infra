@@ -1,0 +1,157 @@
+---
+- name: Check host prerequisites and actual kubelet configuration
+  hosts: kubernetes
+  become: true
+  gather_facts: false
+  any_errors_fatal: true
+  tasks:
+    - name: Require a real full-inventory verification
+      ansible.builtin.assert:
+        that:
+          - not ansible_check_mode
+          - ansible_play_hosts_all | sort == groups['kubernetes'] | sort
+          - groups['control_plane'] | length == 1
+          - groups['workers'] | length == 3
+    - name: Verify services are enabled and active
+      ansible.builtin.command: "systemctl {{ item.0 }} {{ item.1 }}"
+      loop: "{{ ['is-enabled', 'is-active'] | product(['containerd', 'kubelet']) | list }}"
+      changed_when: false
+    - name: Require no active swap
+      ansible.builtin.command: swapon --show --noheadings
+      register: k8s_verify_swap
+      changed_when: false
+      failed_when: k8s_verify_swap.rc != 0 or k8s_verify_swap.stdout | trim | length > 0
+    - name: Read actual kubelet configuration
+      ansible.builtin.slurp:
+        src: /var/lib/kubelet/config.yaml
+      register: k8s_verify_kubelet
+    - name: Verify the configured VXLAN device and destination port
+      ansible.builtin.command: ip -d -j link show vxlan.calico
+      register: k8s_verify_vxlan
+      changed_when: false
+      failed_when: k8s_verify_vxlan.rc != 0 or (k8s_verify_vxlan.stdout | from_json)[0].linkinfo.info_data.port | int != k8s_vxlan_port | int
+    - name: Check authenticated port and disabled anonymous/read-only access
+      vars:
+        cfg: "{{ k8s_verify_kubelet.content | b64decode | from_yaml }}"
+      ansible.builtin.assert:
+        that:
+          - cfg.port | int == k8s_kubelet_port | int
+          # Kubelet v1beta1 defaults to 0; kubeadm omits this zero-valued field.
+          - cfg.readOnlyPort | default(0) == 0
+          - cfg.failSwapOn | bool
+          - cfg.cgroupDriver == 'systemd'
+          - not cfg.authentication.anonymous.enabled
+          - cfg.authorization.mode == 'Webhook'
+
+- name: Verify node identity, DNS and cross-worker traffic with disposable Pods
+  hosts: control_plane
+  become: true
+  gather_facts: false
+  any_errors_fatal: true
+  environment:
+    KUBECONFIG: /etc/kubernetes/admin.conf
+  tasks:
+    - name: Require the whole cluster inventory
+      ansible.builtin.assert:
+        that:
+          - not ansible_check_mode
+          - groups['kubernetes'] | difference(ansible_play_hosts_all + groups['workers']) | length == 0
+    - name: Wait for the inventory nodes
+      ansible.builtin.command: "kubectl wait node/{{ item }} --for=condition=Ready --timeout=180s"
+      loop: "{{ groups['kubernetes'] }}"
+      changed_when: false
+    - name: Read registered node identities
+      ansible.builtin.command: kubectl get nodes -o json
+      register: k8s_verify_nodes
+      changed_when: false
+    - name: Match exact node set, private IPs and kubelet version
+      vars:
+        nodes: "{{ (k8s_verify_nodes.stdout | from_json)['items'] }}"
+      ansible.builtin.assert:
+        that:
+          - nodes | map(attribute='metadata.name') | sort == groups['kubernetes'] | sort
+          - item.status.nodeInfo.kubeletVersion == 'v' ~ k8s_version
+          - item.status.daemonEndpoints.kubeletEndpoint.Port | int == k8s_kubelet_port | int
+          - item.status.addresses | selectattr('type', 'equalto', 'InternalIP') | map(attribute='address') | list == [hostvars[item.metadata.name].ansible_host]
+      loop: "{{ (k8s_verify_nodes.stdout | from_json)['items'] }}"
+      loop_control:
+        label: "{{ item.metadata.name }}"
+    - name: Check system networking components
+      ansible.builtin.command: "kubectl -n kube-system rollout status {{ item }} --timeout=180s"
+      loop: [daemonset/calico-node, daemonset/kube-proxy, deployment/calico-kube-controllers, deployment/coredns]
+      changed_when: false
+    - name: Read actual Calico pools before trusting worker-source access rules
+      ansible.builtin.command: kubectl get ippools.crd.projectcalico.org -o json
+      register: k8s_verify_pools
+      changed_when: false
+    - name: Require the single project pool and outgoing NAT
+      vars:
+        pools: "{{ (k8s_verify_pools.stdout | from_json)['items'] }}"
+      ansible.builtin.assert:
+        that:
+          - pools | length == 1
+          - pools[0].spec.cidr == k8s_pod_cidr
+          - pools[0].spec.natOutgoing | default(false) | bool
+          - not (pools[0].spec.disabled | default(false) | bool)
+    - name: Verify and clean up only this run's generated namespace
+      block:
+        - name: Create a unique verification namespace
+          ansible.builtin.command: kubectl create -f - -o json
+          args:
+            stdin: '{"apiVersion":"v1","kind":"Namespace","metadata":{"generateName":"metaverse-verify-","labels":{"app.kubernetes.io/managed-by":"metaverse-ansible-verify"}}}'
+          register: k8s_test_namespace_result
+          changed_when: true
+        - name: Remember the namespace owned by this run
+          ansible.builtin.set_fact:
+            k8s_test_namespace: "{{ (k8s_test_namespace_result.stdout | from_json).metadata.name }}"
+        - name: Create one small HTTP Pod and Service per worker
+          ansible.builtin.command: kubectl apply -f -
+          args:
+            stdin: "{{ lookup('ansible.builtin.template', 'roles/kubernetes/templates/probes.yml.j2') }}"
+          changed_when: true
+        - name: Wait for all verification Pods
+          ansible.builtin.command: "kubectl -n {{ k8s_test_namespace }} wait pod --all --for=condition=Ready --timeout=180s"
+          changed_when: false
+        - name: Resolve the Kubernetes API Service on every worker
+          ansible.builtin.command:
+            argv: [kubectl, -n, "{{ k8s_test_namespace }}", exec, "probe-{{ item }}", --, nslookup, kubernetes.default.svc.cluster.local]
+          loop: "{{ groups['workers'] }}"
+          changed_when: false
+        - name: Test all six directed cross-worker Service paths
+          ansible.builtin.command:
+            argv: [kubectl, -n, "{{ k8s_test_namespace }}", exec, "probe-{{ item.0 }}", --, wget, -q, -T, '5', -O, '-', "http://probe-{{ item.1 }}:8080"]
+          loop: "{{ groups['workers'] | product(groups['workers']) | list }}"
+          when: item.0 != item.1
+          register: k8s_http_probe
+          changed_when: false
+          failed_when: k8s_http_probe.rc != 0 or k8s_http_probe.stdout | trim != item.1
+        - name: Verify Kafka protocol responses through every worker and broker relay
+          ansible.builtin.command:
+            argv:
+              - kubectl
+              - -n
+              - "{{ k8s_test_namespace }}"
+              - exec
+              - "probe-{{ item.0 }}"
+              - --
+              - sh
+              - -c
+              - >-
+                printf '\000\000\000\012\000\022\000\000\000\000\000\052\000\000' |
+                nc -w 5 {{ kafka_proxy_host | quote }} {{ item.1.port | int }} |
+                od -An -v -tx1
+          loop: "{{ groups['workers'] | product(kafka_proxy_brokers) | list }}"
+          when: kafka_verify_home | bool
+          register: k8s_kafka_probe
+          changed_when: false
+          # Kafka ApiVersions v0: correlation ID 42 and error code 0, not just SYN/ACK.
+          failed_when: >-
+            k8s_kafka_probe.rc != 0 or
+            k8s_kafka_probe.stdout.split() | length < 14 or
+            k8s_kafka_probe.stdout.split()[4:10] != ['00', '00', '00', '2a', '00', '00']
+      always:
+        - name: Remove only the generated verification namespace
+          ansible.builtin.command:
+            argv: [kubectl, delete, namespace, "{{ k8s_test_namespace }}", --wait=true, --timeout=120s]
+          when: k8s_test_namespace is defined
+          changed_when: true

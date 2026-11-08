@@ -1,17 +1,10 @@
-# Own table only. Do not flush ruleset or modify Docker/Calico/SSH rules.
+# Own table only; Nginx creates local TCP sockets, not forwarded packets.
 table inet metaverse_wg
 delete table inet metaverse_wg
 table inet metaverse_wg {
   chain input {
     type filter hook input priority -10; policy accept;
-{% if inventory_hostname in groups['workers'] %}
-    ip saddr {{ hostvars[groups['bastion'][0]].private_ip }} udp dport {{ wg_port }} accept
-{% else %}
     ip saddr {{ wg_home_public_cidr }} udp dport {{ wg_port }} accept
-{% if inventory_hostname in groups['bastion'] %}
-    ip saddr { {{ groups['workers'] | map('extract', hostvars, 'ansible_host') | join(', ') }} } udp dport {{ wg_port }} accept
-{% endif %}
-{% endif %}
     udp dport {{ wg_port }} drop
     iifname "{{ wg_interface }}" ct state established,related accept
     iifname "{{ wg_interface }}" ip protocol icmp accept
@@ -19,12 +12,15 @@ table inet metaverse_wg {
   }
   chain forward {
     type filter hook forward priority -10; policy accept;
-{% if inventory_hostname in groups['bastion'] %}
-    iifname "{{ wg_interface }}" oifname "{{ wg_interface }}" ct state established,related accept
-    iifname "{{ wg_interface }}" oifname "{{ wg_interface }}" ip saddr { {{ groups['workers'] | map('extract', wg_addresses) | join(', ') }} } ip daddr { {{ wg_kafka_addresses | join(', ') }} } tcp dport { {{ wg_kafka_ports | join(', ') }} } accept
-    iifname "{{ wg_interface }}" oifname "{{ wg_interface }}" ip saddr { {{ groups['workers'] | map('extract', wg_addresses) | join(', ') }} } ip daddr { {{ wg_kafka_addresses | join(', ') }} } ip protocol icmp accept
-{% endif %}
     iifname "{{ wg_interface }}" drop
     oifname "{{ wg_interface }}" drop
   }
+{% if inventory_hostname in groups['bastion'] %}
+  chain output {
+    type filter hook output priority -10; policy accept;
+    oifname "wg-data" ip daddr { {{ wg_kafka_addresses | join(', ') }} } tcp dport {{ kafka_proxy_backend_port }} accept
+    oifname "wg-data" ip daddr { {{ wg_kafka_addresses | join(', ') }} } ip protocol icmp accept
+    oifname "wg-data" drop
+  }
+{% endif %}
 }

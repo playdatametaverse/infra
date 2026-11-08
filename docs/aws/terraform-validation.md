@@ -106,3 +106,24 @@ Terraform 완료를 사용자에게 보고한 뒤 멈추며, 이번 작업에서
 - compute에서 public_ip=true인 노드만 associate_public_ip_address=null로 생략하고, 사설 노드의 false는 유지했다. 서브넷의 map_public_ip_on_launch=false와 별도 EIP/association 자원은 유지한다. provider 6.72.0의 이 필드는 Optional+Computed이며 조회 시 실제 공인 IP 연결 여부를 읽는다. [provider 소스](https://github.com/hashicorp/terraform-provider-aws/blob/v6.72.0/internal/service/ec2/ec2_instance.go)
 - 수정 후 실제 AWS refresh를 포함한 plan -detailed-exitcode는 0, No changes였다. 기록은 Git 제외 platform/.local/post-fix-check.plan.txt에 둔다. 이 수정으로 apply·자원 재생성·state 수동 조작을 하지 않았다. 기존 서버·IP를 유지하며 후속 Ansible 실행 전 단계에서 멈춘다.
 - 공통 compute를 사용하는 platform·postgresql validate와 기존 mock 테스트 7개가 통과했고 compute fmt -check를 통과했다. Python/PowerShell 소스는 이번 수정에서 변경하지 않았다. 이전 run-platform.ps1 작업의 전용 분석기 부재는 별도 미해결 사항으로 유지한다.
+
+## SSH 27번 IPv4 수신 복구 — 2026-11-08
+
+- Ansible 사전 점검에서 배스천 SSH 27번 연결이 거절됐다. 기존 개인키는 SSH agent에 정상 등록돼 있었으며, 이번 복구 후 같은 키로 로그인해 인증 문제와 구분했다.
+- 사용자 승인으로 배스천에 임시 SSM 전용 IAM 역할·instance profile을 연결하고 배스천 한 대를 재부팅했다. SSM Online 이후 조회한 socket 설정은 `BindIPv6Only=ipv6-only`와 `ListenStream=27`이었다. 실제 수신도 `[::]:27`만 있어 IPv4 접속을 받지 못했다. 재부팅만으로 해결된 문제가 아니다.
+- 배스천의 SSH socket drop-in을 `0.0.0.0:27`과 `[::]:27`로 수정하고 daemon-reload·SSH socket/service 재시작을 수행했다. IPv4·IPv6 수신, 기존 키의 ubuntu 로그인, sudo, `sshd -t`, socket 자동 시작을 확인했다. 설정 수정 후 추가 EC2 재부팅은 하지 않았다.
+- 공통 compute의 신규 생성용 user_data에도 명시적 IPv4·IPv6 수신을 반영했다. 첫 `sshd -t` 이전 `/run/sshd` 생성도 추가했다. 이 디렉터리 경고는 초기 로그에서 확인한 별도 문제이며 IPv4 연결 거절의 원인과 구분한다.
+- 임시 SSH 22번 규칙은 제거했고, 배스천의 SSM profile 연결·profile·역할·정책 연결도 제거했다. API 재조회에서 profile null, 임시 역할·profile 없음, SSH 27번의 기존 관리자 /32 규칙만 존재함을 확인했다. 정리 후에도 기존 키 SSH가 성공했다.
+- 배스천에서 Nginx·컨트롤 노드·워커 3대의 사설 IP로 TCP 27번을 점검했으나 모두 연결 거절이었다. 이 5대의 내부 설정 확인·복구는 아직 수행하지 않았으며 같은 원인인지는 별도 검증이 필요하다. 전체 Ansible preflight·edge 배포 완료로 판단하지 않는다.
+- compute fmt 검사, platform·postgresql validate 및 기존 mock 테스트 7개가 통과했다. 실제 Terraform plan/apply는 이번 SSH 복구에서 실행하지 않았다. user_data 코드 수정은 이미 생성된 서버 안의 파일을 자동으로 바꾸지 않으며, 후속 plan에서 기존 EC2의 변경·중지/시작 영향을 확인해야 한다.
+- 시작 기준은 `infra;#3` 브랜치의 `4961486`이었다. 기존 run-platform.ps1·관련 문서 변경과 docs/ansinle 파일 삭제는 유지했다. 이번 수정에 Python/PowerShell 소스 변경은 없으며, 기존 PowerShell 전용 분석기 부재는 그대로 남아 있다.
+
+## 재생성 검증과 Ansible 인벤토리 갱신 — 2026-11-08
+
+- 사용자가 run-platform.ps1을 적용한 뒤 계정 1의 기존 S3 backend에서 platform state(serial 18)를 읽었다. 계정 1~5의 STS 계정 ID와 실제 EC2 API를 대조했고 6대의 인스턴스 ID·사양·공인/사설 IP가 state와 일치했다.
+- EC2 6대 모두 running, 시스템·인스턴스·Attached EBS 상태 검사는 모두 ok다. T3 크레딧은 전부 Standard다. EBS는 20·20·40·50·50·50GiB의 암호화된 gp3이며 모두 in-use다. 계정 2~5 NAT Gateway 4개는 available이다.
+- 실제 AWS refresh를 포함한 Terraform 1.17.1의 plan -detailed-exitcode 결과는 0, No changes였다. 이번 점검에서는 apply·삭제·보안그룹 변경을 하지 않았다.
+- Git 제외 inventory/hosts.local.yml에서 배스천 ansible_host는 새 공인 IP, 배스천 private_ip와 Nginx·컨트롤·워커 ansible_host는 새 사설 IP로 갱신했다. 기존 사용자·SSH 27·개인키 경로·배스천 ProxyCommand는 유지했다. Kafka 중계 CIDR·포트도 적용된 Terraform 출력과 일치한다. kafka_proxy_host와 Kubernetes API 주소는 해당 인벤토리 값을 참조한다.
+- 실제 로컬 인벤토리를 명시해 preflight.yml을 실행했고 6대 모두 ok=4, changed=0, unreachable=0, failed=0이었다. Ubuntu 24.04·Python·sudo 및 배스천 경유 SSH 27 접속을 확인했다. cloud-init status도 모두 done이며 errors와 recoverable_errors가 비어 있었다. cloud-init 조회는 읽기 전용 명령이지만 Ansible ad-hoc command 기본 출력에는 CHANGED로 표시된다.
+- 인벤토리 최초 점검 명령에서 WSL 설정 파일 지정이 전달되지 않아 대상 0개로 생략된 실행이 있었다. 성공으로 계산하지 않고 ANSIBLE_CONFIG와 인벤토리 절대경로를 명시해 다시 검사한 위 결과를 근거로 사용한다.
+- 원본 state·계정별 API 조회·plan 기록·갱신 전 인벤토리와 해석된 인벤토리는 Git 제외 srcs/aws/ansible/.local/deployment-audit-20261108/에 보관한다. 실제 IP·개인키는 Git에 추가하지 않는다. WireGuard handshake, Kafka listener·중계, 웹 서비스, Kubernetes 설치·Pod 통신·Spark/S3 데이터 처리는 이번 점검에서 실행하지 않았다.

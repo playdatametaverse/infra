@@ -1,0 +1,27 @@
+# Dedicated bastion TCP relay. No HTTP site and no random broker load balancing.
+load_module /usr/lib/nginx/modules/ngx_stream_module.so;
+user www-data;
+worker_processes auto;
+pid /run/nginx.pid;
+error_log /var/log/nginx/error.log warn;
+events { worker_connections 4096; }
+stream {
+    log_format kafka '$remote_addr:$remote_port [$time_local] $server_addr:$server_port '
+                     '$status $bytes_sent $bytes_received $session_time $upstream_addr';
+    access_log /var/log/nginx/kafka-access.log kafka;
+{% for broker in kafka_proxy_brokers %}
+    server {
+        listen {{ kafka_proxy_host }}:{{ broker.port }};
+{% for cidr in kafka_proxy_allowed_cidrs %}
+        allow {{ cidr }};
+{% endfor %}
+        deny all;
+        proxy_bind {{ wg_addresses[inventory_hostname] }};
+        proxy_pass {{ broker.address }}:{{ kafka_proxy_backend_port }};
+        proxy_connect_timeout 5s;
+        proxy_timeout 1h;
+        proxy_socket_keepalive on;
+        proxy_next_upstream off;
+    }
+{% endfor %}
+}

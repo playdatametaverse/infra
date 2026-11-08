@@ -2,6 +2,7 @@ module "account1" {
   source             = "../../modules/account"
   providers          = { aws = aws.account1 }
   name               = "${var.name}-account-1"
+  display_name       = "${var.name}1"
   account_key        = "account-1"
   vpc_cidr           = var.accounts["account-1"].vpc_cidr
   az_id              = var.az_id
@@ -20,6 +21,7 @@ module "account2" {
   source             = "../../modules/account"
   providers          = { aws = aws.account2 }
   name               = "${var.name}-account-2"
+  display_name       = "${var.name}2"
   account_key        = "account-2"
   vpc_cidr           = var.accounts["account-2"].vpc_cidr
   az_id              = var.az_id
@@ -38,6 +40,7 @@ module "account3" {
   source             = "../../modules/account"
   providers          = { aws = aws.account3 }
   name               = "${var.name}-account-3"
+  display_name       = "${var.name}3"
   account_key        = "account-3"
   vpc_cidr           = var.accounts["account-3"].vpc_cidr
   az_id              = var.az_id
@@ -56,6 +59,7 @@ module "account4" {
   source             = "../../modules/account"
   providers          = { aws = aws.account4 }
   name               = "${var.name}-account-4"
+  display_name       = "${var.name}4"
   account_key        = "account-4"
   vpc_cidr           = var.accounts["account-4"].vpc_cidr
   az_id              = var.az_id
@@ -74,6 +78,7 @@ module "account5" {
   source             = "../../modules/account"
   providers          = { aws = aws.account5 }
   name               = "${var.name}-account-5"
+  display_name       = "${var.name}5"
   account_key        = "account-5"
   vpc_cidr           = var.accounts["account-5"].vpc_cidr
   az_id              = var.az_id

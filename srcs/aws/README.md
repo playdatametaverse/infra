@@ -1,11 +1,11 @@
 # AWS 인프라 작업 폴더
 
-이 폴더는 AWS 소스의 진입점이다. **구성을 이해하려면 [AWS 구성](../../docs/aws/README.md), 입력과 실행 방법을 보려면 [Terraform 실행 안내](terraform/README.md)**를 읽는다. 기본 인프라는 배포 후 AWS 상태 확인과 Terraform 재계획의 변경 없음까지 확인했다. Ansible은 재사용 역할과 접속 점검 진입점을 준비했으며 실제 서비스 배포는 아직이다.
+이 폴더는 AWS 소스의 진입점이다. **구성을 이해하려면 [AWS 구성](../../docs/aws/README.md), 입력과 실행 방법을 보려면 [Terraform 실행 안내](terraform/README.md)**를 읽는다. 2026-11-08 삭제 후 기본 인프라를 재생성했고 실제 상태·Terraform No changes를 확인했다. 새 IP를 Ansible 로컬 인벤토리에 반영해 6대 모두 SSH 사전 점검을 통과했다. WireGuard·Nginx·Kubernetes 코드와 검증 진입점은 준비했으며 실제 서비스 배포는 아직이다.
 
 | 위치 | 내용 | 상태 |
 | --- | --- | --- |
 | [terraform](terraform/README.md) | 기본 인프라·state·OIDC 역할·선택 DB의 독립 실행 구성 | 기본 인프라 배포·재계획 확인. OIDC·선택 DB는 후속 |
-| [ansible](ansible/README.md) | 배스천 경유 인벤토리·접속 점검, EC2 WireGuard·Nginx 구성 | 로컬 구문·격리 네트워크 검사 수행. 실제 AWS 적용·홈서버 연결·Kubernetes는 후속 |
+| [ansible](ansible/README.md) | 배스천 경유 점검, Nginx·배스천 WireGuard와 Kafka TCP 중계, kubeadm 마스터 1대·워커 3대 구성 | 로컬 검사 및 재생성 EC2 6대 SSH 사전 점검 통과. 실제 서비스 설치·홈서버 연결·Spark는 후속 |
 | [references/node-auto-scaler](references/node-auto-scaler/README.md) | 이전 확장·축소 참고 코드 | 실행 연결 안 함, 후속 작업 |
 | [import-manifest.json](import-manifest.json) | 최초 가져온 31개 파일의 출처·해시 | 역사적 가져오기 기준 |
 

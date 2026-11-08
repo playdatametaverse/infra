@@ -1,0 +1,90 @@
+---
+- name: Validate the private broker relay contract
+  ansible.builtin.assert:
+    that:
+      - inventory_hostname in groups['bastion']
+      - kafka_proxy_host == private_ip
+      - kafka_proxy_host is match('^[0-9.]+$')
+      - kafka_proxy_host not in ['0.0.0.0', '127.0.0.1']
+      - kafka_proxy_brokers | length == 3
+      - kafka_proxy_brokers | map(attribute='address') | sort == wg_kafka_addresses | sort
+      - kafka_proxy_brokers | map(attribute='address') | difference(wg_kafka_home_peers | map(attribute='address') | list) | length == 0
+      - kafka_proxy_brokers | map(attribute='port') | unique | length == 3
+      - kafka_proxy_backend_port | int == 9094
+      - kafka_proxy_allowed_cidrs | length > 0
+    fail_msg: Match Terraform inventory.kafka_proxy, registered Kafka peers and home AWS listeners.
+
+- name: Reject unsafe client ranges and listener ports
+  ansible.builtin.assert:
+    that:
+      - item is match('^[0-9.]+/(2[4-9]|3[0-2])$')
+  loop: "{{ kafka_proxy_allowed_cidrs }}"
+
+- name: Validate each broker listener
+  ansible.builtin.assert:
+    that:
+      - item.port | int >= 1024 and item.port | int <= 65535
+      - item.port | int not in [51825, 6448, 10255, 9105]
+      - item.address is match('^10[.]200[.]1[.](201|202|203)$')
+  loop: "{{ kafka_proxy_brokers }}"
+
+- name: Install Nginx stream without starting the stock HTTP site
+  ansible.builtin.apt:
+    name: [nginx, libnginx-mod-stream]
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+    lock_timeout: 300
+    policy_rc_d: 101
+  environment:
+    DEBIAN_FRONTEND: noninteractive
+    NEEDRESTART_MODE: l
+
+- name: Render and validate the dedicated bastion configuration
+  ansible.builtin.template:
+    src: nginx.conf.j2
+    dest: /etc/nginx/metaverse-kafka.candidate.conf
+    owner: root
+    group: root
+    mode: '0644'
+    validate: /usr/sbin/nginx -t -c %s
+
+- name: Promote the validated TCP configuration
+  ansible.builtin.copy:
+    src: /etc/nginx/metaverse-kafka.candidate.conf
+    dest: /etc/nginx/nginx.conf
+    remote_src: true
+    owner: root
+    group: root
+    mode: '0644'
+    backup: true
+    validate: /usr/sbin/nginx -t -c %s
+  notify: Reload Kafka Nginx
+
+- name: Start the private relay after WireGuard
+  ansible.builtin.file:
+    path: /etc/systemd/system/nginx.service.d
+    state: directory
+    mode: '0755'
+
+- name: Order Nginx after the Kafka tunnel
+  ansible.builtin.copy:
+    dest: /etc/systemd/system/nginx.service.d/metaverse-kafka.conf
+    content: "[Unit]\nWants=wg-quick@wg-data.service\nAfter=wg-quick@wg-data.service\n"
+    mode: '0644'
+
+- name: Enable and start private Kafka Nginx
+  ansible.builtin.systemd_service:
+    name: nginx
+    state: started
+    enabled: true
+    daemon_reload: true
+
+- ansible.builtin.meta: flush_handlers
+
+- name: Check each local TCP listener without requiring home availability
+  ansible.builtin.wait_for:
+    host: "{{ kafka_proxy_host }}"
+    port: "{{ item.port }}"
+    timeout: 10
+  loop: "{{ kafka_proxy_brokers }}"

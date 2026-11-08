@@ -8,6 +8,8 @@
 
 - 서비스의 기존 기본 포트보다 5 높은 값을 프로젝트 기준값으로 사용한다.
 - HTTP `80`과 HTTPS `443`은 예외로 유지한다.
+- Kafka AWS 경로도 예외다. 배스천 Nginx 사설 TCP `19092`·`19093`·`19094`가 각각 홈서버 `.201`·`.202`·`.203`의 WireGuard TCP `9094`로 연결한다. 기존 LAN `9092`와 Windows `9097`은 유지하며 AWS listener만 별도로 추가한다. Windows TCP 포트 프록시를 이 터널 경로에 추가하지 않는다.
+- 2026-11-08 합의로 Kubernetes 내부 etcd·scheduler·controller-manager·kube-proxy 상태 포트도 기본값을 유지한다. 노드 간 API·kubelet·VXLAN은 기존 +5 값을 사용한다. PostgreSQL·HAProxy 포트 기준은 이 변경 대상이 아니다.
 - 홈서버는 Windows 수신 포트만 높이고, WSL 내부 서비스 포트는 기본값을 유지한다.
 - AWS Ubuntu는 서비스 자체의 수신 포트를 기본값보다 5 높게 설정한다.
 - 최종 포트값을 고정한다. 설정을 재적용할 때마다 5를 더하지 않는다.
@@ -64,17 +66,19 @@ Windows 포트 프록시는 [별도 실행 스크립트](../../srcs/set-up/windo
 | Nginx HTTP | 80 | **80** |
 | Nginx HTTPS | 443 | **443** |
 | Kubernetes API | 6443 | **6448** |
-| Kubernetes etcd 클라이언트 | 2379 | **2384** |
-| Kubernetes etcd 멤버 간 통신 | 2380 | **2385** |
+| Kubernetes etcd 클라이언트 | 2379 | **2379 (내부 기본값)** |
+| Kubernetes etcd 멤버 간 통신 | 2380 | **2380 (내부 기본값)** |
 | Kubelet API | 10250 | **10255** |
-| kube-scheduler | 10259 | **10264** |
-| kube-controller-manager | 10257 | **10262** |
-| kube-proxy 상태 확인 | 10256 | **10261** |
+| kube-scheduler | 10259 | **10259 (내부 기본값)** |
+| kube-controller-manager | 10257 | **10257 (내부 기본값)** |
+| kube-proxy 상태 확인 | 10256 | **10256 (loopback)** |
 | Calico VXLAN (UDP) | 4789 | **4794** |
 | WireGuard (UDP) | 51820 | **51825** |
 | 노드 exporter | 9100 | **9105** |
 
 서비스 수신 설정을 변경할 때 그 서비스를 호출하는 주소·포트, 상태 검사, 배포 설정도 같은 값으로 맞춘다. 구성요소별 변경 방법과 실제 연결은 구현 단계에서 검증한다.
+
+AWS Kubernetes의 10255는 인증·인가되는 kubelet API다. 인증 없는 readOnlyPort는 0으로 비활성화한다. 내부 etcd·컨트롤 플레인 상태 포트를 위해 추가 SG 공개 규칙을 만들지 않는다.
 
 ### PostgreSQL을 AWS에 별도로 구축하는 경우
 

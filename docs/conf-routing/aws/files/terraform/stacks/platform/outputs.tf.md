@@ -2,10 +2,6 @@
 
 [소스](../../../../../../../srcs/aws/terraform/stacks/platform/outputs.tf) · [AWS 목록](../../../../README.md)
 
-Ansible용 비밀값 없는 inventory, 선택 DB 네트워크, S3 정책, 미래 워커 확장 계약을 출력한다.
+계정 모듈 참조를 모아 inventory·account_links·s3·postgresql_network·future_worker_inputs를 출력한다. inventory.wireguard_hub 대신 kafka_wireguard_endpoint(홈서버용 공인 IP/UDP 포트/터널 IP)와 kafka_proxy(사설 IP·브로커별 포트·backend 9094·워커 CIDR·bootstrap_servers)를 제공한다. future_worker_inputs는 wireguard_required=false와 kafka_bootstrap_servers를 제공한다. nginx_requirements는 접근 제한 요구일 뿐 실제 서버 설정 결과가 아니다. 출력에는 개인키를 포함하지 않으며 Ansible 로컬 인벤토리 자동 갱신은 하지 않는다.
 
-명시적인 계정 모듈 5개의 참조를 account_modules에 모으고 account_links·groups·instances를 공통 식으로 조립한다. 모듈을 추가로 호출하는 것이 아니다. inventory.nginx_requirements에는 서비스 허용 CIDR·OIDC 문서만 공개·서비스 프록시 전 제한 적용 요구사항을 추가했다. 이는 실제 Nginx 설정 적용 결과가 아니다.
-
-출력: `inventory`, `account_links`, `s3`, `postgresql_network`, `future_worker_inputs`.
-
-[Terraform 검증 기록](../../../../../../aws/terraform-validation.md)을 따른다. 실제 AWS 적용·Ansible 실행·통신 성공을 증명하는 문서가 아니다.
+[검증 범위](../../../../../../aws/kafka-proxy-validation.md)는 로컬 검사이며 실제 AWS·홈서버 적용 및 Kafka 소비 완료를 의미하지 않는다.

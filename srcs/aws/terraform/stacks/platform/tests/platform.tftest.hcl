@@ -110,7 +110,7 @@ run "fixed_capacity_and_permissions" {
     error_message = "Keep Bronze isolated while permitting Gold's durable completion ledger."
   }
   assert {
-    condition     = alltrue([for rule in values(module.rules1.public_ingress) : rule.port != var.ports.ssh || rule.cidr != "0.0.0.0/0"]) && length(module.rules1.public_ingress) == 16
+    condition     = alltrue([for rule in values(module.rules1.public_ingress) : rule.port != var.ports.ssh || rule.cidr != "0.0.0.0/0"]) && length(module.rules1.public_ingress) == 22
     error_message = "Do not expose management SSH publicly or omit the agreed ingress paths."
   }
   assert {
@@ -130,6 +130,34 @@ run "reject_unlimited" {
   command = plan
   variables { cpu_credits = "unlimited" }
   expect_failures = [var.cpu_credits]
+}
+run "private_kafka_proxy_contract" {
+  command = apply
+  assert {
+    condition = length(local.kafka_proxy_ingress) == 9 && alltrue([
+      for rule in values(local.kafka_proxy_ingress) :
+      contains(output.inventory.kafka_proxy.allowed_cidrs, rule.cidr) && contains(values(var.kafka_proxy_ports), rule.port)
+    ])
+    error_message = "All three brokers must be reachable only from the three worker subnets."
+  }
+  assert {
+    condition = alltrue([for account in local.worker_accounts :
+      alltrue([for broker, port in var.kafka_proxy_ports : local.egress[account]["kafka-${broker}"].port == port && local.egress[account]["kafka-${broker}"].cidr == local.bastion_cidr]) &&
+      !contains(keys(local.egress[account]), "wireguard")
+    ]) && alltrue([for key in keys(local.ingress["account-1"]) : !startswith(key, "worker-wg-")])
+    error_message = "Workers use private TCP relay endpoints, never WireGuard."
+  }
+  assert {
+    condition = length(split(",", output.inventory.kafka_proxy.bootstrap_servers)) == 3 && alltrue([
+      for worker in values(output.future_worker_inputs) : !worker.wireguard_required && worker.kafka_bootstrap_servers == output.inventory.kafka_proxy.bootstrap_servers
+    ])
+    error_message = "Fixed and future workers must share the same broker endpoints."
+  }
+}
+run "reject_duplicate_kafka_ports" {
+  command = plan
+  variables { kafka_proxy_ports = { "201" = 19092, "202" = 19092, "203" = 19094 } }
+  expect_failures = [var.kafka_proxy_ports]
 }
 run "reject_public_admin" {
   command = plan

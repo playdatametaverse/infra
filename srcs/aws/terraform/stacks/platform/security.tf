@@ -1,4 +1,11 @@
 locals {
+  kafka_proxy_ingress = merge([for key in local.worker_accounts : {
+    for broker, port in var.kafka_proxy_ports : "kafka-${key}-${broker}" => {
+      group_id = local.groups["account-1"].bastion
+      cidr     = local.account_links[key].subnet_cidrs.private_primary
+      port     = port
+    }
+  }]...)
   k8s_groups = { for key in local.k8s_accounts : key => local.groups[key][key == "account-2" ? "control" : "worker"] }
   # These peer rules are identical in both directions for all Kubernetes nodes.
   k8s_peer_rules = { for account, group in local.k8s_groups : account => merge(
@@ -15,7 +22,7 @@ locals {
         { for cidr in var.admin_cidrs : "admin-${cidr}" => { group_id = local.groups["account-1"].bastion, cidr = cidr, port = var.ports.ssh } },
         { for cidr in var.home_public_cidrs : "home-nginx-${cidr}" => { group_id = local.groups["account-1"].nginx, cidr = cidr, port = var.ports.wireguard, protocol = "udp" } },
         { for cidr in var.home_public_cidrs : "home-bastion-${cidr}" => { group_id = local.groups["account-1"].bastion, cidr = cidr, port = var.ports.wireguard, protocol = "udp" } },
-        { for key in local.worker_accounts : "worker-wg-${key}" => { group_id = local.groups["account-1"].bastion, cidr = local.account_links[key].subnet_cidrs.private_primary, port = var.ports.wireguard, protocol = "udp" } },
+        local.kafka_proxy_ingress,
         { for cidr in var.web_client_cidrs : "web-http-${cidr}" => { group_id = local.groups["account-1"].nginx, cidr = cidr, port = 80 } },
         {
           # IAM must reach OIDC documents. Nginx must restrict all service paths before proxying.
@@ -45,7 +52,6 @@ locals {
         { for cidr in var.home_public_cidrs : "home-bastion-${cidr}" => { group_id = local.groups["account-1"].bastion, cidr = cidr, port = 1, to_port = 65535, protocol = "udp" } },
         { for key in local.k8s_accounts : "ssh-${key}" => { group_id = local.groups["account-1"].bastion, cidr = local.account_links[key].subnet_cidrs.private_primary, port = var.ports.ssh } },
         { for key in local.k8s_accounts : "metrics-${key}" => { group_id = local.groups["account-1"].bastion, cidr = local.account_links[key].subnet_cidrs.private_primary, port = var.ports.node_exporter } },
-        { for key in local.worker_accounts : "wg-${key}" => { group_id = local.groups["account-1"].bastion, cidr = local.account_links[key].subnet_cidrs.private_primary, port = var.ports.wireguard, protocol = "udp" } },
         {
           nginx-ssh     = { group_id = local.groups["account-1"].bastion, cidr = "${local.instances.nginx.private_ip}/32", port = var.ports.ssh }
           nginx-metrics = { group_id = local.groups["account-1"].bastion, cidr = "${local.instances.nginx.private_ip}/32", port = var.ports.node_exporter }
@@ -58,7 +64,7 @@ locals {
       local.k8s_peer_rules[account],
       { api = { group_id = group, cidr = local.control_cidr, port = var.ports.api } },
       account == "account-2" ? {} : {
-        wireguard = { group_id = group, cidr = local.bastion_cidr, port = var.ports.wireguard, protocol = "udp" }
+        for broker, port in var.kafka_proxy_ports : "kafka-${broker}" => { group_id = group, cidr = local.bastion_cidr, port = port }
       }
     ) }
   )

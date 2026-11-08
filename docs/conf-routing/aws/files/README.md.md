@@ -2,6 +2,8 @@
 
 [소스](../../../../srcs/aws/README.md) · [AWS 목록](../README.md)
 
-AWS 소스 진입점이다. 기본 Terraform 배포 완료와 후속 Ansible 서비스 미배포를 구분하고, 배스천 경유 인벤토리·접속 점검·EC2 WireGuard·Nginx 구성 및 검증 안내와 확장 참고 코드로 연결한다.
+AWS 소스 진입점이다. 2026-11-08 인프라 재생성·Terraform No changes·EC2 6대 SSH 사전 점검 완료와 서비스 미배포를 구분한다. 배스천 경유 점검·WireGuard·Nginx·Kubernetes 설치 및 검증 안내와 확장 참고 코드로 연결한다.
 
-[Terraform 검증 기록](../../../aws/terraform-validation.md)을 따른다. 실제 AWS 적용·Ansible 실행·통신 성공을 증명하는 문서가 아니다.
+[Terraform 검증 기록](../../../aws/terraform-validation.md)에서 실제 AWS 조회·SSH 사전 점검과 아직 실행하지 않은 서비스 설치·홈서버 통신을 구분한다.
+
+Kafka AWS 경로는 워커 사설 TCP → 배스천 Nginx stream → WireGuard → 홈서버 TCP 9094다. 워커 터널은 제거하고 배스천의 브로커별 19092·19093·19094를 사용한다. 최신 실행 조건과 검증 한계는 소스 README를 따른다.

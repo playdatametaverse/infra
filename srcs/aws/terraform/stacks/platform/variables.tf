@@ -76,6 +76,19 @@ variable "home_public_cidrs" {
   }
 }
 variable "data_bucket_name" { type = string }
+variable "kafka_proxy_ports" {
+  description = "Broker-specific TCP listeners on the bastion private IP. Match Ansible kafka_proxy_brokers."
+  type        = map(number)
+  default     = { "201" = 19092, "202" = 19093, "203" = 19094 }
+  validation {
+    condition = (
+      toset(keys(var.kafka_proxy_ports)) == toset(["201", "202", "203"]) &&
+      length(distinct(values(var.kafka_proxy_ports))) == 3 &&
+      alltrue([for p in values(var.kafka_proxy_ports) : p >= 1024 && p <= 65535 && floor(p) == p && !contains(values(var.ports), p)])
+    )
+    error_message = "Specify three distinct non-reserved integer TCP ports for brokers 201, 202 and 203."
+  }
+}
 variable "generation" { type = string }
 variable "release" { type = string }
 variable "ports" {

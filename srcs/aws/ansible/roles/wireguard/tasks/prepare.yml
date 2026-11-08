@@ -9,8 +9,8 @@
       - wg_mtu | int >= 1280 and wg_mtu | int <= 1420
       - hostvars[groups['bastion'][0]].private_ip is defined
       - wg_home_public_cidr is match('^[0-9.]+/32$')
-      - wg_pod_cidrs | length == 0
-    fail_msg: Check tunnel addresses, interface, port 51825, MTU and bastion private_ip. This EC2-only stage requires empty Pod CIDRs.
+      - inventory_hostname in groups['bastion'] + groups['nginx']
+    fail_msg: Only Nginx and bastion run WireGuard; check addresses, port 51825 and MTU.
 
 - name: Validate later home peer inputs
   ansible.builtin.assert:

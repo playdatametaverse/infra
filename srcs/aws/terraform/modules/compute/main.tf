@@ -70,9 +70,11 @@ resource "aws_instance" "this" {
     write_files = [
       { path = "/etc/aws-infra/node.json", permissions = "0644", content = jsonencode({ name = each.key, role = each.value.role, account = each.value.account }) },
       { path = "/etc/ssh/sshd_config.d/00-project-port.conf", permissions = "0644", content = "Port ${var.ssh_port}\n" },
-      { path = "/etc/systemd/system/ssh.socket.d/port.conf", permissions = "0644", content = "[Socket]\nListenStream=\nListenStream=${var.ssh_port}\n" }
+      # Ubuntu's ssh.socket uses BindIPv6Only=ipv6-only; a bare port binds IPv6 only.
+      { path = "/etc/systemd/system/ssh.socket.d/port.conf", permissions = "0644", content = "[Socket]\nListenStream=\nListenStream=0.0.0.0:${var.ssh_port}\nListenStream=[::]:${var.ssh_port}\n" }
     ]
     runcmd = [
+      ["install", "-d", "-m", "0755", "/run/sshd"],
       ["sshd", "-t"],
       ["systemctl", "daemon-reload"],
       ["sh", "-c", "if systemctl is-active --quiet ssh.socket; then systemctl restart ssh.socket; fi"],

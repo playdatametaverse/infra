@@ -124,7 +124,8 @@ Terraform은 EC2·네트워크·디스크·SG·IAM·S3와 초기 SSH 수신 포�
 
 - Kubernetes 마스터·워커의 스왑을 끄고 재부팅 후에도 유지. kubelet failSwapOn=true, 읽기 전용 kubelet 포트 비활성화.
 - Calico는 VXLAN 전용으로 구성하고 BGP를 비활성화한다. VXLAN 4794/UDP, API 6448/TCP, 보안 kubelet 10255/TCP 등 Terraform 출력값과 실제 수신 설정을 일치시킨다. 별도 Typha나 다른 CNI 기능을 추가할 경우 필요한 SG 규칙도 따로 검토한다.
-- Nginx ↔ 홈서버 .199/.200 앱용 터널, 워커 ↔ 배스천 ↔ 홈서버 Kafka .201/.202/.203 각 노드의 데이터용 터널을 구성한다. 각 Kafka 노드에 WireGuard를 설치하며 .199/.200을 Kafka 통로로 쓰지 않는다.
+- Nginx ↔ 홈서버 .199/.200 앱용 터널, 배스천 ↔ 홈서버 Kafka .201/.202/.203 데이터용 터널을 구성한다. 워커에는 WireGuard를 설치하지 않고 배스천 사설 Nginx TCP 중계로 접속한다. 각 Kafka 노드에 WireGuard를 설치하며 .199/.200을 Kafka 통로로 쓰지 않는다.
+- kafka_proxy_ports는 브로커 201/202/203을 각각 TCP 19092/19093/19094에 대응시킨다. 워커 사설 서브넷만 배스천 중계로 접근한다. inventory.kafka_proxy의 주소·포트·allowed_cidrs를 Ansible과 맞춘다. 홈서버 AWS listener는 9094이고 advertised.listeners는 해당 배스천 사설 IP:중계 포트여야 한다. 기존 LAN 9092·Windows 9097은 유지한다.
 - WireGuard 키·주소·라우팅·MTU·호스트 방화벽·Pod 출발지·Kafka advertised.listeners를 실제로 검증한다. SG의 UDP 허용만으로 터널이 설치되는 것은 아니다.
 - OIDC 공개키 게시와 Pod 임시 인증, PostgreSQL CDC 전환, 실제 S3 읽기·쓰기 검증을 수행한다.
 - Nginx HTTPS에서는 issuer의 discovery 문서와 jwks_uri에 지정된 공개키 JSON의 정확한 경로만 공개한다. 서비스·API·WebSocket에는 web_client_cidrs 허용 후 나머지 거부를 적용하고, 기본 가상 호스트·직접 IP 접근도 우회 경로가 되지 않게 한다. 해당 공개 경로로 앱 요청을 프록시하거나 디렉터리 전체를 공개하지 않는다. 허용/거부 시험을 마친 뒤 서비스 프록시를 연다. HTTP 80도 7개 IP로 제한하므로 인증서 발급 때 공개 HTTP-01 접근을 가정하지 않는다.
@@ -134,9 +135,9 @@ Terraform은 EC2·네트워크·디스크·SG·IAM·S3와 초기 SSH 수신 포�
 
 ## 나중에 자동 확장 연결
 
-platform의 future_worker_inputs는 계정 3~5의 subnet·SG·AMI·사양·키 이름·API·WireGuard hub·포트·Standard·스왑 금지 요구를 제공한다. 추가 워커도 이 사설 서브넷과 worker SG를 사용한다. CNI/관리/WireGuard SG는 워커 서브넷을 기준으로 허용하여 고정 노드 IP 변경에 종속되지 않는다.
+platform의 future_worker_inputs는 계정 3~5의 subnet·SG·AMI·사양·키 이름·API·kafka_bootstrap_servers·wireguard_required=false·Standard·스왑 금지 요구를 제공한다. 추가 워커도 이 사설 서브넷과 worker SG를 사용한다. CNI/관리/Kafka 중계 SG는 워커 서브넷을 기준으로 허용하여 고정 노드 IP 변경에 종속되지 않는다.
 
-고정 노드는 Capacity=fixed / ManagedBy=terraform, 미래 확장 노드는 Capacity=dynamic / ManagedBy=autoscaler로 구분한다. 현재 Launch Template·ASG·스케일러 IAM·가입 user-data·자동 축소는 없다. 후속 구현에서 생성 → Ansible 설정 → WireGuard peer 등록 → 클러스터 Ready 확인 → cordon/drain → 종료를 연결하고 고정 노드를 제외해야 한다.
+고정 노드는 Capacity=fixed / ManagedBy=terraform, 미래 확장 노드는 Capacity=dynamic / ManagedBy=autoscaler로 구분한다. 현재 Launch Template·ASG·스케일러 IAM·가입 user-data·자동 축소는 없다. 후속 구현에서 생성 → Ansible 설정 → 클러스터 Ready 및 Kafka 접속 확인 → cordon/drain → 종료를 연결하고 고정 노드를 제외해야 한다.
 
 Standard에서 CPU 크레딧이 소진되면 사용률 기반 확장 판단도 영향을 받는다. 후속 스케일러는 CPU 임계값만이 아니라 Pending Pod·작업 적체·크레딧 상태를 함께 검토해야 한다.
 

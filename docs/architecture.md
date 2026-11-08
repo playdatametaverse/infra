@@ -112,7 +112,7 @@ flowchart TD
     SILVER -->|"Spark가 읽고 가공·저장"| GOLD
 ```
 
-현재 확인한 feat/15 파이프라인은 Spark가 Kafka를 읽어 S3에 저장한다. 역방향 Kafka 발행은 확인한 구현에 없다. Bronze → Silver → Gold는 Spark의 처리 과정이며 S3 자체가 가공하지 않는다. 원본은 AvailableNow 작업이고 운영 실행 주기는 미정이다. 워커 → 배스천 → Kafka 각 노드의 WireGuard 경로를 후속 Ansible에서 구성한다.
+현재 확인한 feat/15 파이프라인은 Spark가 Kafka를 읽어 S3에 저장한다. 역방향 Kafka 발행은 확인한 구현에 없다. Bronze → Silver → Gold는 Spark의 처리 과정이며 S3 자체가 가공하지 않는다. 원본은 AvailableNow 작업이고 운영 실행 주기는 미정이다. 워커 사설망 → 배스천 Nginx TCP 중계 → WireGuard → Kafka 각 노드 경로를 AWS Ansible에 구성했다. 배스천 19092·19093·19094가 각 Kafka의 AWS listener 9094에 대응하며 워커에 WireGuard는 설치하지 않는다. 실제 AWS·홈서버 연결은 별도 검증 대상이다.
 
 ## 포인트 동기화
 

@@ -2,10 +2,6 @@
 
 [소스](../../../../../../../srcs/aws/terraform/stacks/platform/variables.tf) · [AWS 목록](../../../../README.md)
 
-실제 계정 5개·CIDR·AZ ID·AMI·공개키·접속 CIDR·데이터 버킷 입력과 Standard 전용 검증을 정의한다.
+기존 계정 5개·CIDR·AZ ID·AMI·공개키·접속 CIDR·버킷·Standard 전용 입력에 kafka_proxy_ports를 추가했다. 키는 201/202/203, 기본값은 19092/19093/19094다. 고유한 정수 1024~65535이며 기존 ports 값과 충돌하지 않아야 한다. 기존 name·region·accounts·root_volume_gib·generation·release·admin_cidrs·web_client_cidrs·home_public_cidrs 등의 검증도 유지한다. 비밀 액세스 키·SSH 개인키 입력이 아니다.
 
-입력: `name`, `region`, `accounts`, `az_id`, `ami_id`, `public_key`, `root_volume_gib`, `cpu_credits`, `admin_cidrs`, `web_client_cidrs`, `home_public_cidrs`, `data_bucket_name`, `generation`, `release`, `ports`.
-
-web_client_cidrs는 비어 있지 않은 IPv4 /32 목록을 요구하며 HTTP SG와 후속 Nginx의 서비스 경로 제한에 사용한다. SSH·홈서버 WireGuard 출발지와 분리한다.
-
-[Terraform 검증 기록](../../../../../../aws/terraform-validation.md)을 따른다. 실제 AWS 적용·Ansible 실행·통신 성공을 증명하는 문서가 아니다.
+[검증 범위](../../../../../../aws/kafka-proxy-validation.md)는 로컬 검사이며 실제 AWS·홈서버 적용 및 Kafka 소비 완료를 의미하지 않는다.

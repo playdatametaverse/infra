@@ -1,5 +1,7 @@
 # AWS WireGuard·Nginx 구현 및 검증
 
+> 아래는 최초 구현 당시 기록이다. 2026-11-08에 워커 터널을 제거하고 배스천 Nginx TCP 중계로 변경했다. 현재 경로·검증 범위는 [Kafka 중계 검증](kafka-proxy-validation.md)을 따른다.
+
 기준일: 2026-11-07. 시작 브랜치 `infra;#3`, HEAD `74045ef`. 이전 Ansible 재사용 변경 13개 파일은 이미 스테이징되어 있었다. Terraform 실행 스크립트·관련 문서, docs/ansinle 파일 2개 삭제는 기존 변경으로 유지한다. 이번 작업에서 Terraform·홈서버 소스는 수정하지 않는다.
 
 ## 구현한 범위
@@ -37,7 +39,7 @@
 - 실제 EC2의 SSH·패키지 설치·전체 Ansible 반복 적용·WireGuard handshake와 워커→배스천 왕복, 재부팅 후 서비스 복구.
 - 홈서버 터널·앱·Kafka 리스너·advertised.listeners·실제 Kafka 데이터 소비.
 - 가비아 DNS, 운영 인증서 발급·갱신, 외부에서의 HTTPS 검증, OIDC 공개 문서.
-- Kubernetes·Calico·Spark Pod의 경로·SNAT·NetworkPolicy. wg_pod_cidrs는 현재 빈 목록만 허용하며 EC2 경로 성공을 Pod 경로 성공으로 보지 않는다.
+- 이 기록 당시 Kubernetes·Calico·Spark Pod의 경로·SNAT·NetworkPolicy는 미구현이었다. 이후 Pod CIDR 전달·Kafka 전용 SNAT을 추가한 로컬 검사와 현재 미검증 범위는 [Kubernetes 검증](kubernetes-validation.md)을 따른다. 실제 홈서버 Kafka·Spark 통신은 아직 검증하지 않았다.
 
 이번 변경에는 Python·PowerShell 소스가 없다. 기존 PowerShell용 지정 분석기는 없으며 이전 스크립트의 해당 검증 미완료 상태를 유지한다. YAML·템플릿은 위 검사와 별도로 파싱·중복 키·파일별 문서 대응을 확인한다.
 

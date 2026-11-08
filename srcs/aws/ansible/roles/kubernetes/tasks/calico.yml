@@ -1,0 +1,51 @@
+---
+- name: Create the pinned CNI configuration directory
+  ansible.builtin.file:
+    path: /etc/kubernetes/metaverse-calico
+    state: directory
+    mode: '0755'
+
+- name: Fetch the exact upstream Calico manifest
+  ansible.builtin.get_url:
+    url: "https://raw.githubusercontent.com/projectcalico/calico/{{ k8s_calico_version }}/manifests/calico.yaml"
+    dest: /etc/kubernetes/metaverse-calico/calico.yaml
+    checksum: "sha256:{{ k8s_calico_sha256 }}"
+    mode: '0644'
+
+- name: Configure VXLAN without BGP or IPIP before the first CNI apply
+  ansible.builtin.template:
+    src: kustomization.yml.j2
+    dest: /etc/kubernetes/metaverse-calico/kustomization.yaml
+    mode: '0644'
+
+- name: Build the complete patched manifest locally on the control plane
+  ansible.builtin.command: kubectl kustomize /etc/kubernetes/metaverse-calico
+  register: k8s_calico_manifest
+  changed_when: false
+
+- name: Detect CNI changes without mutating the API
+  ansible.builtin.command: kubectl --kubeconfig=/etc/kubernetes/admin.conf diff --server-side --field-manager=metaverse-ansible -f -
+  args:
+    stdin: "{{ k8s_calico_manifest.stdout }}"
+  register: k8s_calico_diff
+  changed_when: false
+  failed_when: k8s_calico_diff.rc not in [0, 1]
+
+- name: Reconcile changed CNI resources without forcing ownership conflicts
+  ansible.builtin.command: kubectl --kubeconfig=/etc/kubernetes/admin.conf apply --server-side --field-manager=metaverse-ansible -f -
+  args:
+    stdin: "{{ k8s_calico_manifest.stdout }}"
+  register: k8s_calico_apply
+  when: k8s_calico_diff.rc == 1
+  changed_when: true
+
+- name: Wait for every Calico node and controller
+  ansible.builtin.command: "kubectl --kubeconfig=/etc/kubernetes/admin.conf -n kube-system rollout status {{ item }} --timeout=300s"
+  loop: [daemonset/calico-node, deployment/calico-kube-controllers, deployment/coredns]
+  changed_when: false
+
+- name: Wait for the four inventory nodes to become Ready
+  ansible.builtin.command:
+    argv: [kubectl, --kubeconfig=/etc/kubernetes/admin.conf, wait, "node/{{ item }}", --for=condition=Ready, --timeout=300s]
+  loop: "{{ groups['kubernetes'] }}"
+  changed_when: false

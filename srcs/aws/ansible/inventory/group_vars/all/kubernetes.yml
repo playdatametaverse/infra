@@ -1,0 +1,23 @@
+---
+# Install versions, not an in-place upgrade interface.
+k8s_version: '1.35.9'
+k8s_package_version: '1.35.9-1.1'
+k8s_cri_tools_version: '1.35.0-1.1'
+k8s_repository_minor: v1.35
+k8s_containerd_version: '2.4.2-3~ubuntu.24.04~noble'
+k8s_calico_version: v3.33.0
+k8s_calico_sha256: 2de8f47595fb9c41b3f47d7b767a1f8e72ecf84057af834738ff12689a234da5
+k8s_cluster_name: metaverse
+k8s_pod_cidr: 10.244.0.0/16
+k8s_service_cidr: 10.96.0.0/12
+k8s_dns_ip: 10.96.0.10
+k8s_node_cidrs: [10.82.10.0/24, 10.83.10.0/24, 10.84.10.0/24, 10.85.10.0/24]
+k8s_other_cidrs: [10.81.0.0/16, 10.82.0.0/16, 10.83.0.0/16, 10.84.0.0/16, 10.85.0.0/16, 10.200.0.0/24, 10.200.1.0/24, 192.168.0.0/24]
+k8s_api_port: 6448
+k8s_kubelet_port: 10255
+k8s_vxlan_port: 4794
+# Conservative Calico MTU retained; the bastion terminates TCP before WireGuard.
+k8s_mtu: 1380
+k8s_api_ip: "{{ hostvars[groups['control_plane'][0]].ansible_host }}"
+k8s_endpoint: "{{ k8s_api_ip }}:{{ k8s_api_port }}"
+k8s_verify_image: docker.io/library/busybox:1.37.0

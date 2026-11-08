@@ -1,0 +1,38 @@
+---
+- import_playbook: preflight.yml
+
+- name: Prepare Kubernetes hosts without resetting existing clusters
+  hosts: kubernetes
+  become: true
+  serial: 1
+  any_errors_fatal: true
+  roles:
+    - kubernetes
+
+- name: Initialize the single control plane
+  hosts: control_plane
+  become: true
+  any_errors_fatal: true
+  tasks:
+    - ansible.builtin.include_role:
+        name: kubernetes
+        tasks_from: control
+
+- name: Join workers using short-lived credentials
+  hosts: workers
+  become: true
+  serial: 1
+  any_errors_fatal: true
+  tasks:
+    - ansible.builtin.include_role:
+        name: kubernetes
+        tasks_from: worker
+
+- name: Install the pinned VXLAN network
+  hosts: control_plane
+  become: true
+  any_errors_fatal: true
+  tasks:
+    - ansible.builtin.include_role:
+        name: kubernetes
+        tasks_from: calico
