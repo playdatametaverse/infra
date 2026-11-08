@@ -1,0 +1,33 @@
+---
+# Syntax / offline contract example only. Actual addresses and EBS IDs come from Terraform.
+all:
+  vars:
+    ansible_user: ubuntu
+    ansible_port: 27
+    ansible_python_interpreter: /usr/bin/python3
+  children:
+    bastion:
+      hosts:
+        bastion-1:
+          ansible_host: 192.0.2.10
+          private_ip: 10.81.0.10
+    postgresql_stack:
+      vars:
+        ansible_ssh_common_args: "-o ProxyJump=ubuntu@192.0.2.10:27"
+        postgresql_replication_cidrs: [10.81.20.11/32, 10.81.20.12/32, 10.82.20.13/32]
+      children:
+        postgresql:
+          hosts:
+            postgresql-1: {ansible_host: 10.81.20.11, private_ip: 10.81.20.11, db_data_volume_id: vol-00000000000000001}
+            postgresql-2: {ansible_host: 10.81.20.12, private_ip: 10.81.20.12, db_data_volume_id: vol-00000000000000002}
+            postgresql-3: {ansible_host: 10.82.20.13, private_ip: 10.82.20.13, db_data_volume_id: vol-00000000000000003}
+        etcd:
+          hosts:
+            postgresql-1:
+            postgresql-2:
+            postgresql-3:
+        haproxy:
+          hosts:
+            postgresql-1:
+            postgresql-2:
+            postgresql-3:

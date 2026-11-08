@@ -1,0 +1,10 @@
+**/.terraform/
+**/*.tfstate*
+**/*.tfplan
+**/terraform.tfvars
+**/backend.local.hcl
+**/hosts.local.yml
+**/hosts.local.yml.tmp
+**/secrets.local.yml
+.local/
+**/__pycache__/

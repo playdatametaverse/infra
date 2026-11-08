@@ -1,0 +1,76 @@
+---
+- name: Check the dedicated proxy service and port before installation
+  ansible.builtin.stat:
+    path: /etc/systemd/system/metaverse-db-proxy.service
+  register: db_proxy_unit
+- ansible.builtin.command: systemctl is-active squid.service
+  register: db_default_proxy
+  changed_when: false
+  failed_when: false
+- ansible.builtin.command:
+    argv: [ss, -H, -ltn, "sport = :3128"]
+  register: db_proxy_listeners
+  changed_when: false
+- ansible.builtin.assert:
+    that:
+      - db_proxy_unit.stat.exists or db_proxy_listeners.stdout | length == 0
+      - db_proxy_port | int == 3128
+      - db_default_proxy.stdout | trim != 'active'
+    fail_msg: TCP 3128 is already used by an unmanaged service. Resolve it before installing this proxy.
+- name: Install Squid without starting the distribution's default service
+  ansible.builtin.apt:
+    name: squid
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+    install_recommends: false
+    policy_rc_d: 101
+    lock_timeout: 300
+  environment:
+    NEEDRESTART_MODE: l
+- name: Prevent the unused package default from opening a second listener on reboot
+  ansible.builtin.systemd_service:
+    name: squid.service
+    enabled: false
+    masked: true
+    state: stopped
+- ansible.builtin.file:
+    path: /var/log/metaverse-db-proxy
+    state: directory
+    owner: proxy
+    group: proxy
+    mode: '0750'
+- name: Write the separate private proxy configuration
+  ansible.builtin.template:
+    src: squid.conf.j2
+    dest: /etc/squid/metaverse-db.conf
+    mode: '0644'
+    validate: /usr/sbin/squid -k parse -f %s
+  register: db_proxy_config
+- ansible.builtin.copy:
+    dest: /etc/systemd/system/metaverse-db-proxy.service
+    mode: '0644'
+    content: |
+      [Unit]
+      Description=Private download proxy for standalone PostgreSQL
+      After=network-online.target
+      Wants=network-online.target
+      [Service]
+      Type=simple
+      User=proxy
+      Group=proxy
+      RuntimeDirectory=metaverse-db-proxy
+      ExecStart=/usr/sbin/squid -N -f /etc/squid/metaverse-db.conf
+      Restart=on-failure
+      [Install]
+      WantedBy=multi-user.target
+  register: db_proxy_service
+- ansible.builtin.systemd_service:
+    name: metaverse-db-proxy
+    daemon_reload: "{{ db_proxy_service.changed }}"
+    enabled: true
+    state: "{{ 'restarted' if db_proxy_config.changed or db_proxy_service.changed else 'started' }}"
+- ansible.builtin.wait_for:
+    host: "{{ private_ip }}"
+    port: "{{ db_proxy_port }}"
+    timeout: 30

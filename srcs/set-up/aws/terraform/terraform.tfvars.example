@@ -1,0 +1,5 @@
+# Confirm the current platform AMI and use its SSH public key. Never put a private key here.
+ami_id = "ami-05b2d28c4a1614552"
+public_key = "REPLACE_WITH_EXISTING_SSH_PUBLIC_KEY"
+# The default account split is fixed: account-1 = 2, account-2 = 1.
+# Existing platform VPCs, private route tables and bastion are read from its S3 state.

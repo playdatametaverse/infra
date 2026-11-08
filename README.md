@@ -8,6 +8,8 @@
 
 ## 환경별 안내
 
+필요할 때 기본 platform에 추가하는 PostgreSQL 구성은 [독립 AWS DB 폴더](srcs/set-up/aws/README.md)에 있다. 계정 1에 2대·계정 2에 1대의 t3.small과 DB 전용 서브넷을 추가하며, 기존 홈서버와 별도 클러스터로 구축한다.
+
 | 환경 | 요약 | 상세 문서 |
 | --- | --- | --- |
 | 홈서버 | 이동·서비스·광고, Kafka·PostgreSQL, 포인트 동기화, 모니터링·Jenkins | [홈서버 README](docs/home-server/README.md) |

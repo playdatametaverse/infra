@@ -1,0 +1,11 @@
+---
+db_proxy_port: 3128
+db_proxy_ip: "{{ hostvars['bastion-1'].private_ip }}"
+db_proxy_url: "http://{{ db_proxy_ip }}:{{ db_proxy_port }}"
+db_download_environment:
+  http_proxy: "{{ db_proxy_url }}"
+  https_proxy: "{{ db_proxy_url }}"
+  HTTP_PROXY: "{{ db_proxy_url }}"
+  HTTPS_PROXY: "{{ db_proxy_url }}"
+  no_proxy: "{{ (['127.0.0.1', 'localhost', '169.254.169.254'] + (groups['postgresql'] | map('extract', hostvars, 'ansible_host') | list)) | join(',') }}"
+  NO_PROXY: "{{ (['127.0.0.1', 'localhost', '169.254.169.254'] + (groups['postgresql'] | map('extract', hostvars, 'ansible_host') | list)) | join(',') }}"

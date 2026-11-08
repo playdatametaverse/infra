@@ -1,0 +1,71 @@
+---
+# Entirely local: no package installation, mounts, database or AWS calls.
+- name: Validate the AWS profile using real role preparation and template rendering
+  hosts: postgresql
+  connection: local
+  gather_facts: false
+  environment: "{{ db_download_environment }}"
+  vars:
+    ansible_facts:
+      distribution: Ubuntu
+      distribution_version: '24.04'
+      distribution_release: noble
+      architecture: x86_64
+      service_mgr: systemd
+    vault_postgresql_superuser_password: fixture-admin
+    vault_postgresql_replication_password: fixture-replication
+  tasks:
+    - ansible.builtin.import_role: {name: postgresql, tasks_from: validate}
+    - ansible.builtin.import_role: {name: etcd, tasks_from: validate}
+    - ansible.builtin.import_role: {name: etcd, tasks_from: prepare}
+    - ansible.builtin.import_role: {name: patroni, tasks_from: validate}
+    - ansible.builtin.import_role: {name: patroni, tasks_from: prepare}
+    - ansible.builtin.import_role: {name: haproxy, tasks_from: validate}
+    - name: Verify inherited download proxy survives per-task environments
+      ansible.builtin.command: /usr/bin/env
+      environment:
+        FIXTURE_ONLY: yes
+      register: fixture_env
+      changed_when: false
+    - ansible.builtin.assert:
+        that:
+          - "'https_proxy=http://10.81.0.10:3128' in fixture_env.stdout_lines"
+          - "'no_proxy=127.0.0.1,localhost,169.254.169.254,10.81.20.11,10.81.20.12,10.82.20.13' in fixture_env.stdout_lines"
+          - patroni_configuration.scope == 'aws-standalone-postgresql'
+          - patroni_configuration.postgresql.data_dir == '/srv/postgresql/18/patroni'
+          - patroni_configuration.postgresql.listen == '0.0.0.0:5437'
+          - patroni_configuration.bootstrap.dcs.postgresql.parameters.max_connections == 200
+          - patroni_configuration.bootstrap.dcs.postgresql.parameters.sync_replication_slots == 'on'
+          - patroni_expected_names == ['postgresql-1', 'postgresql-2', 'postgresql-3']
+          - patroni_configuration.postgresql.pg_hba | select('search', 'samenet') | list | length == 0
+          - patroni_configuration.postgresql.before_stop == '/usr/local/bin/pg-slotsync --drain-logical'
+          - postgresql_replication_cidrs | length == 3
+          - "'bind 127.0.0.1:5000' in lookup('template', '../roles/haproxy/templates/haproxy.cfg.j2')"
+          - "'bind 127.0.0.1:5001' in lookup('template', '../roles/haproxy/templates/haproxy.cfg.j2')"
+    - name: Prepare local rendered evidence directory
+      ansible.builtin.file:
+        path: "{{ playbook_dir }}/../../.local"
+        state: directory
+        mode: '0700'
+      run_once: true
+    - ansible.builtin.copy:
+        dest: "{{ playbook_dir }}/../../.local/haproxy-{{ inventory_hostname }}.cfg"
+        mode: '0600'
+        content: "{{ lookup('template', '../roles/haproxy/templates/haproxy.cfg.j2') }}"
+- name: Render and check private proxy ACL scope
+  hosts: bastion
+  connection: local
+  gather_facts: false
+  tasks:
+    - ansible.builtin.set_fact:
+        proxy_text: "{{ lookup('template', '../roles/download_proxy/templates/squid.conf.j2') }}"
+    - ansible.builtin.assert:
+        that:
+          - "'http_port 10.81.0.10:3128' in proxy_text"
+          - "'acl db_clients src 10.81.20.11/32 10.81.20.12/32 10.82.20.13/32' in proxy_text"
+          - "'http_access deny forbidden_dst' in proxy_text"
+          - "'http_access deny all' in proxy_text"
+    - ansible.builtin.copy:
+        dest: "{{ playbook_dir }}/../../.local/squid.conf"
+        content: "{{ proxy_text }}"
+        mode: '0600'
