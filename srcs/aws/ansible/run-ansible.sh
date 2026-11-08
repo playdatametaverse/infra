@@ -7,5 +7,7 @@ runner="$HOME/.cache/aws-ansible-import-check/bin/ansible-playbook"
 
 "$runner" edge.yml
 "$runner" verify-edge.yml
+"$runner" monitoring.yml
+"$runner" verify-monitoring.yml
 "$runner" kubernetes.yml
 "$runner" verify-kubernetes.yml

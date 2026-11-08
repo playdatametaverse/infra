@@ -1,0 +1,10 @@
+---
+- import_playbook: preflight.yml
+
+- name: Install host metrics on every platform EC2
+  hosts: bastion:nginx:kubernetes
+  become: true
+  gather_facts: true
+  any_errors_fatal: true
+  roles:
+    - node_exporter

@@ -14,7 +14,7 @@
 bash /mnt/c/database/srcs/aws/ansible/run-ansible.sh
 ```
 
-[run-ansible.sh](run-ansible.sh)는 폴더 이동과 ANSIBLE_CONFIG 지정을 한 뒤 기존 `$HOME/.cache/aws-ansible-import-check/bin/ansible-playbook`으로 edge.yml → verify-edge.yml → kubernetes.yml → verify-kubernetes.yml을 실행한다. 오류가 나면 그 자리에서 멈추며 Terraform 실행이나 인벤토리 자동 갱신은 하지 않는다. 실행 인자는 없다.
+[run-ansible.sh](run-ansible.sh)는 폴더 이동과 ANSIBLE_CONFIG 지정을 한 뒤 기존 `$HOME/.cache/aws-ansible-import-check/bin/ansible-playbook`으로 edge.yml → verify-edge.yml → monitoring.yml → verify-monitoring.yml → kubernetes.yml → verify-kubernetes.yml을 실행한다. 오류가 나면 그 자리에서 멈추며 Terraform 실행이나 인벤토리 자동 갱신은 하지 않는다. 실행 인자는 없다.
 
 ## 가져온 실행 구조
 
@@ -171,4 +171,32 @@ firewall은 SSH `22`를 고정 사용한다. 현재 문서의 AWS SSH `27` 계�
 
 기존 역할을 통째로 실행하는 `site.yml`은 없다. 원본 site.yml을 그대로 실행하면 MySQL·MongoDB·ZooKeeper·독립형 Spark까지 배포하므로 가져오지 않았다. preflight 성공은 이 역할들의 적용 준비 완료를 뜻하지 않는다.
 
-Docker Engine은 설치하지 않는다. containerd·kubeadm·Calico는 새 Kubernetes 진입점에서 설치하며 Kubernetes의 Spark 배포, exporter·Prometheus 터널은 아직 포함하지 않는다. 기존 Spark YAML을 먼저 확인하며 Spark Operator 사용 여부는 여기서 결정하지 않는다. 홈서버의 WireGuard 적용은 후속 범위다.
+Docker Engine은 설치하지 않는다. containerd·kubeadm·Calico는 새 Kubernetes 진입점에서 설치하며 Kubernetes의 Spark 배포는 아직 포함하지 않는다. exporter는 monitoring.yml로 설치하며 .206 Prometheus의 HTTPS 중계·수집 설정은 후속이다. 기존 Spark YAML을 먼저 확인하며 Spark Operator 사용 여부는 여기서 결정하지 않는다. 홈서버의 WireGuard 적용은 후속 범위다.
+
+## EC2 호스트 지표 제공
+
+`monitoring.yml`은 preflight 후 기본 EC2 6대(Nginx·배스천·마스터·워커 3대)에 Ubuntu 24.04의 `prometheus-node-exporter` 패키지를 설치한다. `run-ansible.sh`가 edge 검증 다음에 exporter 설치·검증을 호출한다. Terraform만 실행하면 패키지가 설치되는 것은 아니다.
+
+- Ubuntu 저장소 패키지를 `state: present`로 설치한다. upstream 버전을 고정하거나 이미 설치한 패키지를 매번 강제 업그레이드하지 않는다. 권장 부가 textfile 수집 패키지는 설치하지 않는다.
+- 기본 collector를 유지하며 cpu·meminfo·filesystem·diskstats를 명시적으로 활성화한다. CPU·메모리·마운트된 파일시스템 용량/여유 공간·블록 장치 읽기/쓰기 바이트·횟수·IO 시간 지표를 제공한다. 미마운트 EBS 파일시스템 사용량·S3 용량·Windows 자원·Pod별 자원은 포함하지 않는다.
+- `inventory/group_vars/all/monitoring.yml`의 포트는 Terraform과 같은 **9105**다. 이번 역할은 9105만 허용하며 변경 시 SG와 함께 검토한다. 배스천은 `127.0.0.1`, 나머지는 인벤토리 사설 IP에서만 받는다. 기존 SG에는 배스천 → 나머지 5대의 9105 접근 규칙이 있다.
+- 설치 중 기본 서비스 자동 시작을 막는다. `/etc/systemd/system/prometheus-node-exporter.service.d/90-metaverse.conf`로 실행 인자를 관리하며 배포판 서비스와 사용자(prometheus)를 사용한다. 이 override의 ExecStart가 `/etc/default/prometheus-node-exporter`의 ARGS 대신 적용된다. 설치/설정 변경 때만 재시작하고 부팅 시 자동 시작한다. 다른 방화벽 규칙은 바꾸지 않는다.
+- `verify-monitoring.yml`은 서비스 활성·자동 시작과 **배스천에서 각 대상의 /metrics**를 검사한다. CPU·RAM·루트 파일시스템·디스크 IO 샘플과 네 collector 성공을 요구한다. 실제 재부팅·부하 생성은 하지 않는다.
+
+새 EC2 IP로 인벤토리를 갱신한 뒤 WSL에서 실행한다. 설치 명령은 실제 서버를 변경한다.
+
+```bash
+cd /mnt/c/database/srcs/aws/ansible
+export ANSIBLE_CONFIG="$PWD/ansible.cfg"
+runner="$HOME/.cache/aws-ansible-import-check/bin/ansible-playbook"
+"$runner" monitoring.yml
+"$runner" verify-monitoring.yml
+```
+
+원격 접속 없는 점검에는 `-i inventory/hosts.example.yml --syntax-check` 또는 `--list-hosts`를 붙인다. 설치 역할은 `--check`를 거부한다. 반복 실행은 기존 설치를 유지하고 서비스/설정을 복구한다.
+
+현재 구현 구간은 **배스천 → EC2 exporter(사설 HTTP)**다. 최종 외부 경로인 `.206 Prometheus → HTTPS → 배스천 Nginx → exporter`의 HTTPS listener·인증서·홈 공인 IP 제한·Prometheus 수집 설정은 아직 추가하지 않았다. kubelet HTTPS·인증/RBAC·kube-state-metrics·Grafana·Spark 처리량도 후속이다. Spark 이미지와 코드는 변경하지 않는다.
+
+CPU 비율과 디스크 읽기/쓰기 속도는 누적 카운터에 `rate(...[5m])`를 적용해 계산한다. RAM은 `MemTotal`과 `MemAvailable`, 파일시스템은 `node_filesystem_size_bytes`와 `node_filesystem_avail_bytes`로 확인한다. exporter는 이력 저장을 하지 않으므로 .206 수집 연결 전에는 기록이 쌓이지 않는다.
+
+선택적 PostgreSQL 3대는 별도 인벤토리/진입점이므로 이번 기본 6대 실행에 포함하지 않는다. DB 생성 시 같은 역할과 수집 경로를 연결해야 한다. [로컬 검증 기록](../../../docs/aws/node-exporter-validation.md)을 참고한다.

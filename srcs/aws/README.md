@@ -10,3 +10,5 @@
 | [import-manifest.json](import-manifest.json) | 최초 가져온 31개 파일의 출처·해시 | 역사적 가져오기 기준 |
 
 파일별 설명은 [AWS 라우팅](../../docs/conf-routing/aws/README.md), 검사 근거는 [Terraform 검증](../../docs/aws/terraform-validation.md), 최초 출처·해시는 [가져오기 검증](../../docs/aws/import-validation.md)에서 확인한다. 이 자료들을 배포할 때마다 순서대로 읽을 필요는 없다. 이전 state·인증 키·AWS 자원은 자동으로 가져오지 않는다.
+
+기본 EC2 6대의 CPU·RAM·파일시스템·디스크 IO는 [monitoring.yml](ansible/monitoring.yml)로 준비한다. run-ansible.sh가 설치·검증을 호출하며 실제 EC2 적용 및 .206 HTTPS 수집 연결은 아직이다.

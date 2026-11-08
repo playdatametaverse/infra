@@ -7,3 +7,5 @@ AWS 소스 진입점이다. 2026-11-08 인프라 재생성·Terraform No changes
 [Terraform 검증 기록](../../../aws/terraform-validation.md)에서 실제 AWS 조회·SSH 사전 점검과 아직 실행하지 않은 서비스 설치·홈서버 통신을 구분한다.
 
 Kafka AWS 경로는 워커 사설 TCP → 배스천 Nginx stream → WireGuard → 홈서버 TCP 9094다. 워커 터널은 제거하고 배스천의 브로커별 19092·19093·19094를 사용한다. 최신 실행 조건과 검증 한계는 소스 README를 따른다.
+
+monitoring.yml로 기본 EC2 6대의 호스트 지표 설치·검증을 연결한다. 실제 EC2 적용과 .206 HTTPS 수집 완료는 구분한다.

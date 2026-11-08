@@ -6,7 +6,7 @@ ansible.cfg·예제 인벤토리·preflight.yml, edge.yml·verify-edge.yml, kube
 
 이번 가져오기 작업에서 작성한 안내·관리 파일이다.
 
-run-ansible.sh의 한 번에 실행하는 명령을 안내한다. 기존 실행 파일과 실제 인벤토리를 사용해 edge 설치·검증 → Kubernetes 설치·검증 순서로 진행하며 실패 시 중단한다.
+run-ansible.sh의 한 번에 실행하는 명령을 안내한다. 기존 실행 파일과 실제 인벤토리를 사용해 edge 설치·검증 → exporter 설치·검증 → Kubernetes 설치·검증 순서로 진행하며 실패 시 중단한다.
 
 2026-11-08 재생성된 EC2 주소를 Git 제외 hosts.local.yml에 반영하고 6대의 SSH·Python·Ubuntu·sudo 사전 점검을 완료했다. edge·Kubernetes 설치 완료와 구분한다. 실제 접속 주소와 개인키는 대응 문서에 복사하지 않는다.
 
@@ -17,3 +17,5 @@ run-ansible.sh의 한 번에 실행하는 명령을 안내한다. 기존 실행 
 Kubernetes 배포 중 이미지 다운로드의 S3 403이 발생하면 Terraform의 지역 Kubernetes 공개 이미지 읽기 예외를 먼저 적용하고 Kubernetes 설치·검증을 재실행한다. 초기화 전 이미지 다운로드 오류는 별도 task에서 표시하고 init 토큰은 계속 숨긴다. 노드 준비 통과와 클러스터 설치 완료를 구분한다.
 
 Kafka AWS 경로는 워커 사설 TCP → 배스천 Nginx stream → WireGuard → 홈서버 TCP 9094다. 워커 터널은 제거하고 배스천의 브로커별 19092·19093·19094를 사용한다. 최신 실행 조건과 검증 한계는 소스 README를 따른다.
+
+monitoring.yml·verify-monitoring.yml의 단독 실행과 전체 래퍼 연결, 배포판 exporter 패키지·사설/loopback 9105·systemd 자동 시작·배스천 경유 지표 검사를 안내한다. .206 HTTPS 중계·Pod 지표와 실제 EC2 적용은 후속이다.

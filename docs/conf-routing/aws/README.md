@@ -2,13 +2,17 @@
 
 [통합 라우팅](../ROUTING-README.md) · [AWS 작업 안내](../../../srcs/aws/README.md) · [Terraform 검증](../../aws/terraform-validation.md) · [최초 가져오기 검증](../../aws/import-validation.md)
 
-소스 기준은 `srcs/aws/`, 대응 문서 기준은 `docs/conf-routing/aws/files/`다. 상대경로와 확장자를 유지하고 `.md`를 덧붙인다. 총 96개 소스와 문서가 1:1 대응한다. Ansible 접속 점검에 AWS WireGuard·Nginx·Kubernetes 구성·검증을 추가했으며 기존 공통 역할과 확장 참고 코드는 유지했다. [Ansible 재사용 검토](../../aws/ansible-reuse.md)를 참고한다.
+소스 기준은 `srcs/aws/`, 대응 문서 기준은 `docs/conf-routing/aws/files/`다. 상대경로와 확장자를 유지하고 `.md`를 덧붙인다. 총 100개 소스와 문서가 1:1 대응한다. Ansible 접속 점검에 AWS WireGuard·Nginx·Kubernetes 구성·검증을 추가했으며 기존 공통 역할과 확장 참고 코드는 유지했다. [Ansible 재사용 검토](../../aws/ansible-reuse.md)를 참고한다.
 
 이 목록은 특정 파일을 찾기 위한 색인이다. 일반적인 구성 확인은 [AWS 구성](../../aws/README.md), 배포 입력과 명령은 [Terraform 실행 안내](../../../srcs/aws/terraform/README.md)만 먼저 읽는다. 파일별 문서는 기존 프로젝트의 1:1 대응 규칙을 적용한 것이며, 각각 별도 실행 단계를 뜻하지 않는다.
 
 | 소스 | 대응 문서 | 역할 |
 | --- | --- | --- |
-| [ansible/run-ansible.sh](../../../srcs/aws/ansible/run-ansible.sh) | [문서](files/ansible/run-ansible.sh.md) | WSL에서 edge 설치·검증 → Kubernetes 설치·검증의 네 플레이북을 순서대로 실행하고 오류 시 중단한다. |
+| [ansible/monitoring.yml](../../../srcs/aws/ansible/monitoring.yml) | [문서](files/ansible/monitoring.yml.md) | preflight 후 bastion:nginx:kubernetes 전체에 node_exporter 역할을 적용한다. 예제 기준 기본 EC2 6대이며 선택 DB·홈서버는 제외한다. |
+| [ansible/verify-monitoring.yml](../../../srcs/aws/ansible/verify-monitoring.yml) | [문서](files/ansible/verify-monitoring.yml.md) | 서비스 자동 시작·실행 상태, 배스천에서 대상별 9105 지표 응답을 검사한다. hostvars로 대상 주소를 보존한다. CPU·메모리·루트 파일시스템·디스크 IO 샘플과 네 collector 성공을 요구한다. .206·HTTPS·Pod·재부팅은 검사하지 않는다. |
+| [ansible/inventory/group_vars/all/monitoring.yml](../../../srcs/aws/ansible/inventory/group_vars/all/monitoring.yml) | [문서](files/ansible/inventory/group_vars/all/monitoring.yml.md) | Terraform과 같은 9105와 배스천 loopback/나머지 노드 사설 IP 수신 주소를 정의한다. HTTPS 설정은 포함하지 않는다. |
+| [ansible/roles/node_exporter/tasks/main.yml](../../../srcs/aws/ansible/roles/node_exporter/tasks/main.yml) | [문서](files/ansible/roles/node_exporter/tasks/main.yml.md) | Ubuntu 24.04·로컬 사설/loopback 주소·9105를 검사하고 배포판 prometheus-node-exporter를 설치한다. 최초 자동 시작과 권장 부가 패키지를 막고 systemd override로 실행 인자를 관리한다. 기존 ARGS 대신 ExecStart가 적용된다. 설정/설치 변경 시 재시작하고 자동 시작·HTTP 응답을 확인한다. Terraform·방화벽·Spark는 변경하지 않는다. |
+| [ansible/run-ansible.sh](../../../srcs/aws/ansible/run-ansible.sh) | [문서](files/ansible/run-ansible.sh.md) | WSL에서 edge 설치·검증 → exporter 설치·검증 → Kubernetes 설치·검증의 여섯 플레이북을 순서대로 실행하고 오류 시 중단한다. |
 | [ansible/roles/wireguard/tasks/retire-worker.yml](../../../srcs/aws/ansible/roles/wireguard/tasks/retire-worker.yml) | [문서](files/ansible/roles/wireguard/tasks/retire-worker.yml.md) | Ubuntu 24.04 워커 전체 실행에서 이전 wg-data.conf의 프로젝트 표시를 확인한 후 해당 터널을 중지·비활성화한다. 프로젝트 nft 테이블·서비스·설정·sysctl 파일만 제거하며 개인키·패키지·다른 방화벽·Kubernetes IP forwarding 값은 보존한다. 식별되지 않은 기존 터널 설정은 실패시키며 자동 삭제하지 않는다. 신규 EC2에서는 존재하지 않는 파일 제거가 변경을 만들지 않는다. |
 | [ansible/roles/nginx_kafka/tasks/main.yml](../../../srcs/aws/ansible/roles/nginx_kafka/tasks/main.yml) | [문서](files/ansible/roles/nginx_kafka/tasks/main.yml.md) | 배스천 사설 IP·등록된 Kafka 3피어·고유 포트·허용 CIDR·backend 9094를 검사한다. nginx와 libnginx-mod-stream을 기본 HTTP 사이트 자동 시작 없이 설치하고 후보/최종 설정을 nginx -t로 검사한다. 기존 nginx.conf는 변경 시 백업한다. wg-quick@wg-data 이후 자동 시작하고 사설 TCP listener를 확인한다. 홈서버 연결 자체는 필수로 검사하지 않는다. |
 | [ansible/roles/nginx_kafka/handlers/main.yml](../../../srcs/aws/ansible/roles/nginx_kafka/handlers/main.yml) | [문서](files/ansible/roles/nginx_kafka/handlers/main.yml.md) | 검증·반영된 배스천 전용 nginx.conf를 nginx 서비스 reload로 적용한다. |

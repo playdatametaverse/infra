@@ -1,0 +1,5 @@
+---
+# Must match Terraform ports.node_exporter. The public HTTPS relay is separate.
+node_exporter_port: 9105
+# The bastion's own exporter is consumed locally by its future Nginx relay.
+node_exporter_listen_address: "{{ '127.0.0.1' if inventory_hostname in groups.get('bastion', []) else ansible_host }}"

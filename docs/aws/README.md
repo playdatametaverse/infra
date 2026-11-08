@@ -71,7 +71,7 @@ Bronze·Silver·Gold는 자기 출력/checkpoint/상태 기록에 쓰고 필요�
 
 기존 [AWS PostgreSQL Ansible](../../srcs/ansible/aws/README.md)은 독립 실행 구성을 유지한다. Kubernetes·Calico의 실제 4노드 기본 구성과 Pod DNS·워커 간 Service 통신을 확인했다. 홈서버 준비 후 kafka_verify_home=true로 워커별 Pod에서 브로커별 Kafka 응답을 검사할 수 있다. Spark·S3 임시 인증·작업별 NetworkPolicy는 별도 후속이다. Terraform 완료 보고 후 Ansible, 다음 Prometheus·Grafana, 마지막 Jenkins 순서다.
 
-모니터링은 홈서버 Prometheus가 배스천 경유 지속 SSH 포워딩으로 AWS 지표를 수집하는 계획이다. Terraform은 노드 exporter 수집용 포트만 준비하며 터널·exporter 설치를 하지 않는다.
+모니터링의 최종 경로는 .206 Prometheus → HTTPS → 배스천 Nginx → EC2 지표다. Ansible monitoring.yml·verify-monitoring.yml은 기본 EC2 6대의 node_exporter 설치·자동 시작·배스천 경유 지표 검증을 제공한다. 배스천 loopback 및 나머지 사설 IP의 9105를 사용하고 기존 Terraform SG를 유지한다. HTTPS 중계·인증서·.206 수집·kubelet Pod 지표는 후속이며 실제 AWS 적용은 아직이다. [exporter 검증](node-exporter-validation.md)을 참고한다.
 
 자동 확장은 이번 범위에 없다. future_worker_inputs 출력으로 계정 3~5의 subnet·SG·AMI·사양·API·Kafka bootstrap 주소와 wireguard_required=false를 제공한다. 고정 노드와 미래 확장 노드의 관리 태그를 구분하고, 이후 Launch Template·가입·Ready 확인·안전한 축소를 연결한다. 추가 워커의 WireGuard 키나 피어 등록은 필요하지 않다.
 
