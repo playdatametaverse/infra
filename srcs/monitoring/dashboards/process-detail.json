@@ -1,0 +1,596 @@
+{
+  "id": null,
+  "uid": "metaverse-process-detail",
+  "title": "서비스 CPU · 메모리 상세",
+  "tags": [
+    "metaverse",
+    "home",
+    "process"
+  ],
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "10s",
+  "time": {
+    "from": "now-30m",
+    "to": "now"
+  },
+  "timepicker": {
+    "refresh_intervals": [
+      "10s",
+      "30s",
+      "1m",
+      "5m"
+    ]
+  },
+  "editable": true,
+  "panels": [
+    {
+      "id": 1,
+      "title": "CPU · 전체 CPU 대비",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "fg3no3gqc5on4e"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "expr": "(100 * sum by(node,groupname)(rate(namedprocess_namegroup_cpu_seconds_total{job=\"home-process\",environment=\"home\",node=\"$node\",groupname=\"$service\"}[1m])) / on(node) group_left count by(node)(node_cpu_seconds_total{job=\"node\",environment=\"home\",node=\"$node\",mode=\"idle\"})) and on(node) (up{job=\"home-process\",environment=\"home\",node=\"$node\"} == 1) and on(node) (up{job=\"node\",environment=\"home\",node=\"$node\"} == 1)",
+          "legendFormat": "CPU",
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "fg3no3gqc5on4e"
+          },
+          "instant": true,
+          "range": false,
+          "format": "time_series"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "decimals": 1,
+          "min": 0,
+          "max": 100,
+          "noValue": "수집 없음",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 40
+              },
+              {
+                "color": "red",
+                "value": 60
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "last"
+          ],
+          "fields": ""
+        },
+        "orientation": "auto",
+        "textMode": "value",
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "wideLayout": true,
+        "text": {
+          "titleSize": 15,
+          "valueSize": 30
+        }
+      }
+    },
+    {
+      "id": 2,
+      "title": "메모리 · 전체 RAM 대비",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "fg3no3gqc5on4e"
+      },
+      "gridPos": {
+        "x": 6,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "expr": "(100 * sum by(node,groupname)(namedprocess_namegroup_memory_bytes{job=\"home-process\",environment=\"home\",node=\"$node\",groupname=\"$service\",memtype=\"proportionalResident\"}) / on(node) group_left max by(node)(node_memory_MemTotal_bytes{job=\"node\",environment=\"home\",node=\"$node\"})) and on(node) (up{job=\"home-process\",environment=\"home\",node=\"$node\"} == 1) and on(node) (up{job=\"node\",environment=\"home\",node=\"$node\"} == 1)",
+          "legendFormat": "메모리",
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "fg3no3gqc5on4e"
+          },
+          "instant": true,
+          "range": false,
+          "format": "time_series"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "decimals": 1,
+          "min": 0,
+          "max": 100,
+          "noValue": "수집 없음",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 40
+              },
+              {
+                "color": "red",
+                "value": 60
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "last"
+          ],
+          "fields": ""
+        },
+        "orientation": "auto",
+        "textMode": "value",
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "wideLayout": true,
+        "text": {
+          "titleSize": 15,
+          "valueSize": 30
+        }
+      }
+    },
+    {
+      "id": 3,
+      "title": "메모리 사용량 · PSS",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "fg3no3gqc5on4e"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "expr": "sum by(node,groupname)(namedprocess_namegroup_memory_bytes{job=\"home-process\",environment=\"home\",node=\"$node\",groupname=\"$service\",memtype=\"proportionalResident\"}) and on(node) (up{job=\"home-process\",environment=\"home\",node=\"$node\"} == 1)",
+          "legendFormat": "메모리 PSS",
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "fg3no3gqc5on4e"
+          },
+          "instant": true,
+          "range": false,
+          "format": "time_series"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "decimals": 1,
+          "min": 0,
+          "max": 100,
+          "noValue": "수집 없음",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 40
+              },
+              {
+                "color": "red",
+                "value": 60
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "메모리 PSS"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "bytes"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "light-blue"
+                }
+              },
+              {
+                "id": "max",
+                "value": null
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "last"
+          ],
+          "fields": ""
+        },
+        "orientation": "auto",
+        "textMode": "value",
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "wideLayout": true,
+        "text": {
+          "titleSize": 15,
+          "valueSize": 30
+        }
+      }
+    },
+    {
+      "id": 4,
+      "title": "프로세스 개수",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "fg3no3gqc5on4e"
+      },
+      "gridPos": {
+        "x": 18,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "expr": "namedprocess_namegroup_num_procs{job=\"home-process\",environment=\"home\",node=\"$node\",groupname=\"$service\"} and on(node) (up{job=\"home-process\",environment=\"home\",node=\"$node\"} == 1)",
+          "legendFormat": "프로세스",
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "fg3no3gqc5on4e"
+          },
+          "instant": true,
+          "range": false,
+          "format": "time_series"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "decimals": 0,
+          "noValue": "수집 없음",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "light-blue"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "last"
+          ],
+          "fields": ""
+        },
+        "orientation": "auto",
+        "textMode": "value",
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "wideLayout": true,
+        "text": {
+          "titleSize": 15,
+          "valueSize": 30
+        }
+      }
+    },
+    {
+      "id": 10,
+      "title": "CPU 추이 · 최근 1분 평균",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "fg3no3gqc5on4e"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 4,
+        "w": 12,
+        "h": 7
+      },
+      "targets": [
+        {
+          "expr": "(100 * sum by(node,groupname)(rate(namedprocess_namegroup_cpu_seconds_total{job=\"home-process\",environment=\"home\",node=\"$node\",groupname=\"$service\"}[1m])) / on(node) group_left count by(node)(node_cpu_seconds_total{job=\"node\",environment=\"home\",node=\"$node\",mode=\"idle\"})) and on(node) (up{job=\"home-process\",environment=\"home\",node=\"$node\"} == 1) and on(node) (up{job=\"node\",environment=\"home\",node=\"$node\"} == 1)",
+          "legendFormat": "${service:text}",
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "fg3no3gqc5on4e"
+          },
+          "instant": false,
+          "range": true,
+          "format": "time_series"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "min": 0,
+          "decimals": 1,
+          "color": {
+            "mode": "palette-classic"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 40
+              },
+              {
+                "color": "red",
+                "value": 60
+              }
+            ]
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 10,
+            "spanNulls": false,
+            "showPoints": "never",
+            "axisLabel": "WSL 전체 CPU 대비 (%)",
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "single",
+          "sort": "none"
+        }
+      }
+    },
+    {
+      "id": 11,
+      "title": "메모리 추이 · PSS",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "fg3no3gqc5on4e"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 4,
+        "w": 12,
+        "h": 7
+      },
+      "targets": [
+        {
+          "expr": "sum by(node,groupname)(namedprocess_namegroup_memory_bytes{job=\"home-process\",environment=\"home\",node=\"$node\",groupname=\"$service\",memtype=\"proportionalResident\"}) and on(node) (up{job=\"home-process\",environment=\"home\",node=\"$node\"} == 1)",
+          "legendFormat": "${service:text}",
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "fg3no3gqc5on4e"
+          },
+          "instant": false,
+          "range": true,
+          "format": "time_series"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bytes",
+          "min": 0,
+          "decimals": 1,
+          "color": {
+            "mode": "palette-classic"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 40
+              },
+              {
+                "color": "red",
+                "value": 60
+              }
+            ]
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 10,
+            "spanNulls": false,
+            "showPoints": "never",
+            "axisLabel": "PSS",
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "single",
+          "sort": "none"
+        }
+      }
+    },
+    {
+      "id": 30,
+      "title": "지표 기준",
+      "type": "text",
+      "gridPos": {
+        "x": 0,
+        "y": 11,
+        "w": 24,
+        "h": 3
+      },
+      "options": {
+        "mode": "markdown",
+        "content": "**CPU 100% = 이 WSL의 모든 CPU 코어 사용.** 메모리는 공유 페이지를 나눠 계산한 **PSS**이며 JVM 힙 한도나 PostgreSQL 설정 용량이 아닙니다.\n\n10초 수집·갱신 / CPU 1분 평균. 수집 중단은 빈 구간으로 표시합니다. DB 쿼리·Kafka 처리량·소비 지연은 이번 범위에 포함하지 않습니다."
+      }
+    }
+  ],
+  "templating": {
+    "list": [
+      {
+        "name": "node",
+        "label": "노드",
+        "type": "custom",
+        "query": "Kafka·PostgreSQL · 201 : home-201,Kafka·PostgreSQL · 202 : home-202,Kafka·PostgreSQL · 203 : home-203",
+        "current": {
+          "text": "Kafka·PostgreSQL · 201",
+          "value": "home-201"
+        },
+        "options": [
+          {
+            "text": "Kafka·PostgreSQL · 201",
+            "value": "home-201",
+            "selected": true
+          },
+          {
+            "text": "Kafka·PostgreSQL · 202",
+            "value": "home-202",
+            "selected": false
+          },
+          {
+            "text": "Kafka·PostgreSQL · 203",
+            "value": "home-203",
+            "selected": false
+          }
+        ],
+        "includeAll": false,
+        "multi": false,
+        "hide": 0
+      },
+      {
+        "name": "service",
+        "label": "서비스",
+        "type": "custom",
+        "query": "Kafka : kafka,PostgreSQL : postgresql",
+        "current": {
+          "text": "Kafka",
+          "value": "kafka"
+        },
+        "options": [
+          {
+            "text": "Kafka",
+            "value": "kafka",
+            "selected": true
+          },
+          {
+            "text": "PostgreSQL",
+            "value": "postgresql",
+            "selected": false
+          }
+        ],
+        "includeAll": false,
+        "multi": false,
+        "hide": 0
+      }
+    ]
+  },
+  "annotations": {
+    "list": []
+  },
+  "links": [
+    {
+      "title": "← 홈서버 전체",
+      "type": "link",
+      "url": "/d/metaverse-home-overview?from=now-30m&to=now&refresh=10s",
+      "targetBlank": false
+    },
+    {
+      "title": "← Kafka / PostgreSQL 비교",
+      "type": "link",
+      "url": "/d/metaverse-node-services?var-node=${node:percentencode}&from=now-30m&to=now&refresh=10s",
+      "targetBlank": false
+    }
+  ]
+}

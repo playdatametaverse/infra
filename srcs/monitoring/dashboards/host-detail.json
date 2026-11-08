@@ -1,0 +1,775 @@
+{
+  "id": null,
+  "uid": "metaverse-host-detail",
+  "title": "홈서버 · 서버 자원 상세",
+  "tags": [
+    "metaverse",
+    "home",
+    "node"
+  ],
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "10s",
+  "time": {
+    "from": "now-30m",
+    "to": "now"
+  },
+  "timepicker": {
+    "refresh_intervals": [
+      "10s",
+      "30s",
+      "1m",
+      "5m"
+    ]
+  },
+  "editable": true,
+  "panels": [
+    {
+      "id": 1,
+      "title": "수집 상태",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "fg3no3gqc5on4e"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "expr": "up{job=\"node\",environment=\"home\",node=\"$node\"}",
+          "legendFormat": "수집 상태",
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "fg3no3gqc5on4e"
+          },
+          "instant": true,
+          "range": false,
+          "format": "time_series"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "decimals": 0,
+          "min": 0,
+          "noValue": "수집 없음",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "green",
+                "value": 1
+              }
+            ]
+          },
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "수집 중단",
+                  "color": "red",
+                  "index": 0
+                },
+                "1": {
+                  "text": "UP",
+                  "color": "green",
+                  "index": 1
+                }
+              }
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "last"
+          ],
+          "fields": ""
+        },
+        "orientation": "auto",
+        "textMode": "value",
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "wideLayout": true,
+        "text": {
+          "titleSize": 15,
+          "valueSize": 30
+        }
+      }
+    },
+    {
+      "id": 2,
+      "title": "CPU · 전체 CPU 대비",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "fg3no3gqc5on4e"
+      },
+      "gridPos": {
+        "x": 6,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "expr": "clamp((100 * (1 - avg by(node)(rate(node_cpu_seconds_total{job=\"node\",environment=\"home\",node=\"$node\",mode=\"idle\"}[1m])))) and on(node) (up{job=\"node\",environment=\"home\",node=\"$node\"} == 1), 0, 100)",
+          "legendFormat": "CPU · 전체 CPU 대비",
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "fg3no3gqc5on4e"
+          },
+          "instant": true,
+          "range": false,
+          "format": "time_series"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "decimals": 1,
+          "min": 0,
+          "max": 100,
+          "noValue": "수집 없음",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 40
+              },
+              {
+                "color": "red",
+                "value": 60
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "last"
+          ],
+          "fields": ""
+        },
+        "orientation": "auto",
+        "textMode": "value",
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "wideLayout": true,
+        "text": {
+          "titleSize": 15,
+          "valueSize": 30
+        }
+      }
+    },
+    {
+      "id": 3,
+      "title": "메모리 · 전체 RAM 대비",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "fg3no3gqc5on4e"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "expr": "(100 * (1 - node_memory_MemAvailable_bytes{job=\"node\",environment=\"home\",node=\"$node\"} / node_memory_MemTotal_bytes{job=\"node\",environment=\"home\",node=\"$node\"})) and on(node) (up{job=\"node\",environment=\"home\",node=\"$node\"} == 1)",
+          "legendFormat": "메모리 · 전체 RAM 대비",
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "fg3no3gqc5on4e"
+          },
+          "instant": true,
+          "range": false,
+          "format": "time_series"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "decimals": 1,
+          "min": 0,
+          "max": 100,
+          "noValue": "수집 없음",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 40
+              },
+              {
+                "color": "red",
+                "value": 60
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "last"
+          ],
+          "fields": ""
+        },
+        "orientation": "auto",
+        "textMode": "value",
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "wideLayout": true,
+        "text": {
+          "titleSize": 15,
+          "valueSize": 30
+        }
+      }
+    },
+    {
+      "id": 4,
+      "title": "디스크 · 루트 파일시스템",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "fg3no3gqc5on4e"
+      },
+      "gridPos": {
+        "x": 18,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "expr": "(100 * (1 - node_filesystem_avail_bytes{job=\"node\",environment=\"home\",node=\"$node\",mountpoint=\"/\",fstype!~\"tmpfs|devtmpfs|overlay|squashfs\"} / node_filesystem_size_bytes{job=\"node\",environment=\"home\",node=\"$node\",mountpoint=\"/\",fstype!~\"tmpfs|devtmpfs|overlay|squashfs\"})) and on(node) (up{job=\"node\",environment=\"home\",node=\"$node\"} == 1)",
+          "legendFormat": "디스크 · 루트 파일시스템",
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "fg3no3gqc5on4e"
+          },
+          "instant": true,
+          "range": false,
+          "format": "time_series"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "decimals": 1,
+          "min": 0,
+          "max": 100,
+          "noValue": "수집 없음",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 40
+              },
+              {
+                "color": "red",
+                "value": 60
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "last"
+          ],
+          "fields": ""
+        },
+        "orientation": "auto",
+        "textMode": "value",
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "wideLayout": true,
+        "text": {
+          "titleSize": 15,
+          "valueSize": 30
+        }
+      }
+    },
+    {
+      "id": 5,
+      "title": "CPU 사용률 · 1분 평균",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "fg3no3gqc5on4e"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 4,
+        "w": 12,
+        "h": 6
+      },
+      "targets": [
+        {
+          "expr": "clamp((100 * (1 - avg by(node)(rate(node_cpu_seconds_total{job=\"node\",environment=\"home\",node=\"$node\",mode=\"idle\"}[1m])))) and on(node) (up{job=\"node\",environment=\"home\",node=\"$node\"} == 1), 0, 100)",
+          "legendFormat": "CPU",
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "fg3no3gqc5on4e"
+          },
+          "instant": false,
+          "range": true,
+          "format": "time_series"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "min": 0,
+          "decimals": 1,
+          "color": {
+            "mode": "palette-classic"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 40
+              },
+              {
+                "color": "red",
+                "value": 60
+              }
+            ]
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 8,
+            "spanNulls": false,
+            "showPoints": "never",
+            "axisLabel": "CPU 사용률 (%)",
+            "thresholdsStyle": {
+              "mode": "off"
+            },
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            }
+          },
+          "noValue": "수집 없음",
+          "max": 100
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "single",
+          "sort": "none"
+        }
+      }
+    },
+    {
+      "id": 6,
+      "title": "메모리 사용률",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "fg3no3gqc5on4e"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 4,
+        "w": 12,
+        "h": 6
+      },
+      "targets": [
+        {
+          "expr": "(100 * (1 - node_memory_MemAvailable_bytes{job=\"node\",environment=\"home\",node=\"$node\"} / node_memory_MemTotal_bytes{job=\"node\",environment=\"home\",node=\"$node\"})) and on(node) (up{job=\"node\",environment=\"home\",node=\"$node\"} == 1)",
+          "legendFormat": "메모리",
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "fg3no3gqc5on4e"
+          },
+          "instant": false,
+          "range": true,
+          "format": "time_series"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "min": 0,
+          "decimals": 1,
+          "color": {
+            "mode": "palette-classic"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 40
+              },
+              {
+                "color": "red",
+                "value": 60
+              }
+            ]
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 8,
+            "spanNulls": false,
+            "showPoints": "never",
+            "axisLabel": "메모리 사용률 (%)",
+            "thresholdsStyle": {
+              "mode": "off"
+            },
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            }
+          },
+          "noValue": "수집 없음",
+          "max": 100
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "single",
+          "sort": "none"
+        }
+      }
+    },
+    {
+      "id": 7,
+      "title": "네트워크 · 수신 / 송신",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "fg3no3gqc5on4e"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 10,
+        "w": 12,
+        "h": 6
+      },
+      "targets": [
+        {
+          "expr": "sum by(node)(rate(node_network_receive_bytes_total{job=\"node\",environment=\"home\",node=\"$node\",device!~\"lo|veth.*|docker.*|br-.*\"}[1m])) and on(node) (up{job=\"node\",environment=\"home\",node=\"$node\"} == 1)",
+          "legendFormat": "수신",
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "fg3no3gqc5on4e"
+          },
+          "instant": false,
+          "range": true,
+          "format": "time_series"
+        },
+        {
+          "expr": "sum by(node)(rate(node_network_transmit_bytes_total{job=\"node\",environment=\"home\",node=\"$node\",device!~\"lo|veth.*|docker.*|br-.*\"}[1m])) and on(node) (up{job=\"node\",environment=\"home\",node=\"$node\"} == 1)",
+          "legendFormat": "송신",
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "fg3no3gqc5on4e"
+          },
+          "instant": false,
+          "range": true,
+          "format": "time_series"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "Bps",
+          "min": 0,
+          "decimals": 1,
+          "color": {
+            "mode": "palette-classic"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 40
+              },
+              {
+                "color": "red",
+                "value": 60
+              }
+            ]
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 8,
+            "spanNulls": false,
+            "showPoints": "never",
+            "axisLabel": "전송량 (B/s)",
+            "thresholdsStyle": {
+              "mode": "off"
+            },
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            }
+          },
+          "noValue": "수집 없음"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "single",
+          "sort": "none"
+        }
+      }
+    },
+    {
+      "id": 8,
+      "title": "디스크 사용률 · 루트",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "fg3no3gqc5on4e"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 10,
+        "w": 12,
+        "h": 6
+      },
+      "targets": [
+        {
+          "expr": "(100 * (1 - node_filesystem_avail_bytes{job=\"node\",environment=\"home\",node=\"$node\",mountpoint=\"/\",fstype!~\"tmpfs|devtmpfs|overlay|squashfs\"} / node_filesystem_size_bytes{job=\"node\",environment=\"home\",node=\"$node\",mountpoint=\"/\",fstype!~\"tmpfs|devtmpfs|overlay|squashfs\"})) and on(node) (up{job=\"node\",environment=\"home\",node=\"$node\"} == 1)",
+          "legendFormat": "디스크",
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "fg3no3gqc5on4e"
+          },
+          "instant": false,
+          "range": true,
+          "format": "time_series"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "min": 0,
+          "decimals": 1,
+          "color": {
+            "mode": "palette-classic"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 40
+              },
+              {
+                "color": "red",
+                "value": 60
+              }
+            ]
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 8,
+            "spanNulls": false,
+            "showPoints": "never",
+            "axisLabel": "디스크 사용률 (%)",
+            "thresholdsStyle": {
+              "mode": "off"
+            },
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            }
+          },
+          "noValue": "수집 없음",
+          "max": 100
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "single",
+          "sort": "none"
+        }
+      }
+    },
+    {
+      "id": 9,
+      "title": "지표 기준",
+      "type": "text",
+      "gridPos": {
+        "x": 0,
+        "y": 16,
+        "w": 24,
+        "h": 3
+      },
+      "options": {
+        "mode": "markdown",
+        "content": "**WSL/Linux 서버 전체 자원**입니다. Windows 전체 사용량이나 개별 앱 사용량이 아닙니다.\n\n10초 수집·갱신 · CPU/네트워크 1분 평균 · 사용률 40%부터 노랑 / 60%부터 빨강 · 디스크는 루트(/) 기준 · 네트워크는 loopback 및 veth/docker/br 인터페이스를 제외한 합계 · 수집 중단은 빈 구간으로 표시합니다."
+      }
+    }
+  ],
+  "templating": {
+    "list": [
+      {
+        "name": "node",
+        "label": "노드",
+        "type": "custom",
+        "query": "이동 서버 · 199 : home-199,서비스 서버 · 200 : home-200,광고 서버 · 204 : home-204,포인트 동기화 · 205 : home-205,모니터링 서버 · 206 : home-206",
+        "current": {
+          "text": "이동 서버 · 199",
+          "value": "home-199"
+        },
+        "options": [
+          {
+            "text": "이동 서버 · 199",
+            "value": "home-199",
+            "selected": true
+          },
+          {
+            "text": "서비스 서버 · 200",
+            "value": "home-200",
+            "selected": false
+          },
+          {
+            "text": "광고 서버 · 204",
+            "value": "home-204",
+            "selected": false
+          },
+          {
+            "text": "포인트 동기화 · 205",
+            "value": "home-205",
+            "selected": false
+          },
+          {
+            "text": "모니터링 서버 · 206",
+            "value": "home-206",
+            "selected": false
+          }
+        ],
+        "includeAll": false,
+        "multi": false,
+        "hide": 0
+      }
+    ]
+  },
+  "annotations": {
+    "list": []
+  },
+  "links": [
+    {
+      "title": "← 홈서버 전체",
+      "type": "link",
+      "url": "/d/metaverse-home-overview?from=now-30m&to=now&refresh=10s",
+      "targetBlank": false
+    }
+  ],
+  "description": "WSL/Linux 서버 전체 자원. Windows 전체 자원 및 앱별 지표와 구분합니다."
+}

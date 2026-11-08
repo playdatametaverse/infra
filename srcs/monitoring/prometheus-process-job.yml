@@ -1,0 +1,21 @@
+# Append this entry to the existing scrape_configs list; do not replace other jobs.
+job_name: home-process
+scrape_interval: 10s
+scrape_timeout: 5s
+static_configs:
+  - targets: ['192.168.0.199:9256']
+    labels: {environment: home, node: home-199, host_ip: 192.168.0.199}
+  - targets: ['192.168.0.200:9256']
+    labels: {environment: home, node: home-200, host_ip: 192.168.0.200}
+  - targets: ['192.168.0.201:9261']
+    labels: {environment: home, node: home-201, host_ip: 192.168.0.201}
+  - targets: ['192.168.0.202:9261']
+    labels: {environment: home, node: home-202, host_ip: 192.168.0.202}
+  - targets: ['192.168.0.203:9261']
+    labels: {environment: home, node: home-203, host_ip: 192.168.0.203}
+  - targets: ['192.168.0.204:9261']
+    labels: {environment: home, node: home-204, host_ip: 192.168.0.204}
+  - targets: ['192.168.0.205:9261']
+    labels: {environment: home, node: home-205, host_ip: 192.168.0.205}
+  - targets: ['127.0.0.1:9256']
+    labels: {environment: home, node: home-206, host_ip: 192.168.0.206}

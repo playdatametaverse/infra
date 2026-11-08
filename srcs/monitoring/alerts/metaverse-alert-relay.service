@@ -1,0 +1,26 @@
+[Unit]
+Description=Metaverse Grafana Discord notification relay
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+DynamicUser=yes
+ExecStart=/usr/bin/python3 /opt/metaverse-alerts/relay.py
+StateDirectory=metaverse-alert-relay
+StateDirectoryMode=0700
+LoadCredential=relay-token:/etc/metaverse-alerts/relay-token
+LoadCredential=discord-webhook:/etc/metaverse-alerts/discord-webhook
+Restart=on-failure
+RestartSec=5
+UMask=0077
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+
+[Install]
+WantedBy=multi-user.target

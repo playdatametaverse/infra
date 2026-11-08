@@ -14,7 +14,8 @@ Windows SSH·방화벽·WSL 설치 코드, Kafka·PostgreSQL Ansible과 AWS 인�
 | `srcs/set-up/windows-portproxy/` | [Windows 포트 프록시](set-up/windows-portproxy/README.md) | `docs/conf-routing/set-up/windows-portproxy/files/` | 4 |
 | `srcs/aws/` | [AWS 인프라](aws/README.md) | `docs/conf-routing/aws/files/` | 109 |
 | `srcs/set-up/aws/` | [독립 PostgreSQL](set-up/aws/README.md) | `docs/conf-routing/set-up/aws/files/` | 82 |
-| **합계** | | | **336** |
+| `srcs/monitoring/` | [홈서버 모니터링](monitoring/README.md) | `docs/conf-routing/monitoring/files/` | 22 |
+| **합계** | | | **358** |
 
 예: `srcs/ansible/roles/java/tasks/main.yml`의 대응 문서는 [main.yml.md](ansibel/kafka/files/roles/java/tasks/main.yml.md)다. `srcs/set-up/windows-wsl/set-up.ps1`은 [set-up.ps1.md](set-up/windows-wsl/files/set-up.ps1.md)에 대응한다.
 
