@@ -1,0 +1,132 @@
+---
+# 전체 그룹 검사 없이 호출하므로 serial: 1 재시작 전후에도 같은 검사를 쓴다.
+- name: 현재 노드의 Kafka 서비스 상태 조회
+  ansible.builtin.systemd_service:
+    name: "{{ kafka_service_name }}"
+  register: kafka_health_service
+  failed_when: >-
+    kafka_health_service.status.ActiveState | default('') != 'active' or
+    kafka_health_service.status.UnitFileState | default('') != 'enabled'
+
+- name: 모든 컨트롤러의 광고 포트 접속 확인
+  ansible.builtin.wait_for:
+    host: "{{ item.host }}"
+    port: "{{ item.port | int }}"
+    timeout: "{{ kafka_start_timeout | int }}"
+    connect_timeout: 5
+  loop: "{{ kafka_cluster_manifest.voters }}"
+  loop_control:
+    label: "{{ item.name }}"
+
+- name: 리더가 선출된 동적 quorum 상태 대기
+  ansible.builtin.command:
+    argv:
+      - /usr/bin/timeout
+      - "{{ kafka_cli_timeout | string }}"
+      - "{{ kafka_home }}/bin/kafka-metadata-quorum.sh"
+      - --bootstrap-controller
+      - "{{ kafka_controller_endpoints | join(',') }}"
+      - describe
+      - --status
+  environment: "{{ kafka_cli_env }}"
+  become_user: "{{ kafka_user }}"
+  register: kafka_health_status
+  changed_when: false
+  until:
+    - kafka_health_status.rc == 0
+    - kafka_health_status.stdout | regex_findall('(?m)^LeaderId:[ \t]+([0-9]+)[ \t]*$') | length == 1
+    - kafka_health_status.stdout | regex_findall('(?m)^CurrentVoters:[ \t]*(\[[^\r\n]*\])[ \t]*$') | length == 1
+  retries: "{{ kafka_health_retries | int }}"
+  delay: "{{ kafka_health_delay | int }}"
+
+# CLI 전체는 텍스트다. CurrentVoters 값만 JSON 배열로 읽는다.
+- name: quorum 응답의 실제 voter 목록 읽기
+  ansible.builtin.set_fact:
+    kafka_health_voters: "{{ (kafka_health_status.stdout | regex_findall('(?m)^CurrentVoters:[ \\t]*(\\[[^\\r\\n]*\\])[ \\t]*$') | first) | from_json }}"
+
+- name: 클러스터 식별자와 voter 집합 확인
+  ansible.builtin.assert:
+    that:
+      - kafka_health_status.stdout | regex_findall('(?m)^ClusterId:[ \t]+([^ \t\r\n]+)[ \t]*$') == [kafka_cluster_manifest.cluster_id]
+      - (kafka_health_status.stdout | regex_findall('(?m)^LeaderId:[ \t]+([0-9]+)[ \t]*$') | first | int) in (kafka_cluster_manifest.voters | map(attribute='node_id') | list)
+      - kafka_health_voters | map(attribute='id') | sort == kafka_cluster_manifest.voters | map(attribute='node_id') | sort
+    fail_msg: 실제 Kafka 클러스터 ID·리더·컨트롤러 목록이 보존한 초기 구성과 다르다.
+
+- name: voter별 저장소 ID와 광고 주소 확인
+  ansible.builtin.assert:
+    that:
+      - actual_voter.directoryId | default('') == item.directory_id
+      - actual_voter.endpoints | default([]) | sort == ['CONTROLLER://' ~ item.host ~ ':' ~ item.port]
+    fail_msg: "{{ item.name }}의 directoryId 또는 CONTROLLER 광고 주소가 초기 구성과 다르다."
+  vars:
+    actual_voter: "{{ kafka_health_voters | selectattr('id', 'equalto', item.node_id) | first }}"
+  loop: "{{ kafka_cluster_manifest.voters }}"
+  loop_control:
+    label: "{{ item.name }}"
+
+- name: 동적 KRaft 기능 버전 조회
+  ansible.builtin.command:
+    argv:
+      - /usr/bin/timeout
+      - "{{ kafka_cli_timeout | string }}"
+      - "{{ kafka_home }}/bin/kafka-features.sh"
+      - --bootstrap-controller
+      - "{{ kafka_controller_endpoints | join(',') }}"
+      - describe
+  environment: "{{ kafka_cli_env }}"
+  become_user: "{{ kafka_user }}"
+  register: kafka_health_features
+  changed_when: false
+  until: kafka_health_features.rc == 0
+  retries: "{{ kafka_health_retries | int }}"
+  delay: "{{ kafka_health_delay | int }}"
+
+- name: 동적 KRaft가 실제 활성화됐는지 확인
+  ansible.builtin.assert:
+    that:
+      - kafka_health_features.stdout | regex_findall('(?m)^Feature:[ \t]+kraft\.version[ \t]+[^\r\n]*FinalizedVersionLevel:[ \t]+([0-9]+)') | length == 1
+      - (kafka_health_features.stdout | regex_findall('(?m)^Feature:[ \t]+kraft\.version[ \t]+[^\r\n]*FinalizedVersionLevel:[ \t]+([0-9]+)') | first | int) >= 1
+    fail_msg: kraft.version이 1 이상인 동적 quorum이어야 한다. 기존 정적 quorum의 자동 전환은 지원하지 않는다.
+
+- name: 복제 결과 해석에 사용할 패턴 준비
+  ansible.builtin.set_fact:
+    kafka_health_replication_pattern: '(?m)^([0-9]+)[ \t]+([A-Za-z0-9_-]{22})[ \t]+([0-9]+)[ \t]+0[ \t]+(-?[0-9]+)[ \t]+(-?[0-9]+)[ \t]+(Leader|Follower)[ \t]*$'
+
+# 표의 4번째 열이 Lag다. observer를 제외한 실제 voter 전부가 따라잡은 뒤 진행한다.
+- name: 모든 컨트롤러의 메타데이터 복제 완료 대기
+  ansible.builtin.command:
+    argv:
+      - /usr/bin/timeout
+      - "{{ kafka_cli_timeout | string }}"
+      - "{{ kafka_home }}/bin/kafka-metadata-quorum.sh"
+      - --bootstrap-controller
+      - "{{ kafka_controller_endpoints | join(',') }}"
+      - describe
+      - --replication
+  environment: "{{ kafka_cli_env }}"
+  become_user: "{{ kafka_user }}"
+  register: kafka_health_replication
+  changed_when: false
+  until:
+    - kafka_health_replication.rc == 0
+    - kafka_health_replication.stdout | regex_findall(kafka_health_replication_pattern) | map('first') | map('int') | sort == kafka_cluster_manifest.voters | map(attribute='node_id') | sort
+  retries: "{{ kafka_health_retries | int }}"
+  delay: "{{ kafka_health_delay | int }}"
+
+- name: 복제 응답 신선도 확인용 현재 시각 조회
+  ansible.builtin.command:
+    argv: [/usr/bin/date, '+%s']
+  register: kafka_health_clock
+  changed_when: false
+
+- name: follower의 오래된 복제 상태를 정상으로 오인하지 않는지 확인
+  ansible.builtin.assert:
+    that:
+      - item[1] == (kafka_cluster_manifest.voters | selectattr('node_id', 'equalto', item[0] | int) | first).directory_id
+      - item[5] == 'Leader' or (item[3] | int > 0 and item[4] | int > 0)
+      - item[5] == 'Leader' or (((kafka_health_clock.stdout | int * 1000) - (item[3] | int)) | abs <= kafka_metadata_max_staleness_ms | int)
+      - item[5] == 'Leader' or (((kafka_health_clock.stdout | int * 1000) - (item[4] | int)) | abs <= kafka_metadata_max_staleness_ms | int)
+    fail_msg: 메타데이터 복제 응답이 오래됐거나 저장소 ID가 다르다. 노드 상태와 시간 동기화를 확인해야 한다.
+  loop: "{{ kafka_health_replication.stdout | regex_findall(kafka_health_replication_pattern) }}"
+  loop_control:
+    label: "{{ item[0] }}"

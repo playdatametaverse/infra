@@ -1,0 +1,6 @@
+---
+- name: 독립 검증에 필요한 Java 설정 준비
+  ansible.builtin.import_tasks: prepare.yml
+
+- name: 준비된 설정으로 Java 실행 파일 검증
+  ansible.builtin.import_tasks: verify-runtime.yml

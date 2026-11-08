@@ -1,0 +1,26 @@
+---
+# validate 이후 호출한다. 상위 실행 파일은 원격 접속 전에 입력을 검사한다.
+- name: Ubuntu와 systemd 실행 환경 확인
+  ansible.builtin.assert:
+    that:
+      - ansible_facts['distribution'] == 'Ubuntu'
+      - ansible_facts['distribution_version'] == '24.04'
+      - ansible_facts['service_mgr'] == 'systemd'
+      - kafka_heap_mb | int < ansible_facts['memtotal_mb'] | int
+    fail_msg: 대상은 Ubuntu 24.04/systemd이며 Kafka heap은 노드 메모리보다 작아야 한다.
+
+- name: 실행과 검증에 필요한 값 준비
+  ansible.builtin.set_fact:
+    kafka_cli_env:
+      JAVA_HOME: "{{ java_home }}"
+      LOG_DIR: "{{ kafka_log_dir }}"
+    kafka_controller_endpoints: []
+    kafka_broker_endpoints: []
+    kafka_expected_voters: []
+
+- name: 서비스별 노드 목록에서 주소 생성
+  ansible.builtin.set_fact:
+    kafka_controller_endpoints: "{{ kafka_controller_endpoints + [(hostvars[item].kafka_advertised_controller_host | default(hostvars[item].kafka_advertised_host)) ~ ':' ~ (hostvars[item].kafka_advertised_controller_port | default(kafka_advertised_controller_port))] }}"
+    kafka_broker_endpoints: "{{ kafka_broker_endpoints + [hostvars[item].kafka_advertised_host ~ ':' ~ (hostvars[item].kafka_advertised_broker_port | default(kafka_advertised_broker_port))] }}"
+    kafka_expected_voters: "{{ kafka_expected_voters + [{'name': item, 'node_id': hostvars[item].kafka_node_id, 'host': hostvars[item].kafka_advertised_controller_host | default(hostvars[item].kafka_advertised_host), 'port': hostvars[item].kafka_advertised_controller_port | default(kafka_advertised_controller_port) | int, 'data_dir': hostvars[item].kafka_data_dir | default(kafka_data_dir)}] }}"
+  loop: "{{ groups[kafka_inventory_group] | sort }}"

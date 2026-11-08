@@ -1,0 +1,11 @@
+---
+# 새 클러스터는 세 노드가 함께 올라와야 과반수가 만들어진다. 기존 서비스 재시작은 별도 직렬 play가 맡는다.
+- name: Kafka 서비스 기동
+  ansible.builtin.systemd_service:
+    name: "{{ kafka_service_name }}"
+    enabled: true
+    state: started
+    daemon_reload: true
+
+- name: 기동 후 서비스 포트 응답 확인
+  ansible.builtin.import_tasks: wait.yml

@@ -1,9 +1,4 @@
 ---
-# Ubuntu는 Corretto를 Amazon Corretto APT 저장소에서 받는다 (headless 패키지는 없고 JDK 하나다).
-java_package: java-17-amazon-corretto-jdk
-java_apt_repo:
-  name: corretto
-  uri: https://apt.corretto.aws
-  suite: stable
-  components: [main]
-  key_url: https://apt.corretto.aws/corretto.key
+# Ubuntu 기본 저장소의 런타임을 사용한다. prepare.yml이 java_platform 이름으로 읽는다.
+package: "openjdk-{{ java_major_version }}-jre-headless"
+home: "/usr/lib/jvm/java-{{ java_major_version }}-openjdk-{{ java_ubuntu_architectures[ansible_facts['architecture']] }}"

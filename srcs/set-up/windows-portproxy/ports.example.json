@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "services": [
+    { "name": "ssh", "listenPort": 27, "connectPort": 22 },
+    { "name": "kafka-broker", "listenPort": 9097, "connectPort": 9092 },
+    { "name": "kafka-controller", "listenPort": 9098, "connectPort": 9093 },
+    { "name": "kafka-connect", "listenPort": 8088, "connectPort": 8083 },
+    { "name": "postgresql", "listenPort": 5437, "connectPort": 5432 },
+    { "name": "patroni", "listenPort": 8013, "connectPort": 8008 },
+    { "name": "etcd-client", "listenPort": 2384, "connectPort": 2379 },
+    { "name": "etcd-peer", "listenPort": 2385, "connectPort": 2380 },
+    { "name": "haproxy-write", "listenPort": 5005, "connectPort": 5000 },
+    { "name": "haproxy-read", "listenPort": 5006, "connectPort": 5001 },
+    { "name": "haproxy-stats", "listenPort": 7005, "connectPort": 7000 }
+  ],
+  "nodes": [
+    { "id": "1", "listenAddress": "192.168.0.201", "distribution": "Ubuntu-24.04", "services": ["ssh", "kafka-broker", "kafka-controller", "kafka-connect", "postgresql", "patroni", "etcd-client", "etcd-peer", "haproxy-write", "haproxy-read", "haproxy-stats"] },
+    { "id": "2", "listenAddress": "192.168.0.202", "distribution": "Ubuntu-24.04", "services": ["ssh", "kafka-broker", "kafka-controller", "kafka-connect", "postgresql", "patroni", "etcd-client", "etcd-peer", "haproxy-write", "haproxy-read", "haproxy-stats"] },
+    { "id": "3", "listenAddress": "192.168.0.203", "distribution": "Ubuntu-24.04", "services": ["ssh", "kafka-broker", "kafka-controller", "kafka-connect", "postgresql", "patroni", "etcd-client", "etcd-peer", "haproxy-write", "haproxy-read", "haproxy-stats"] },
+    { "id": "4", "listenAddress": "192.168.0.204", "distribution": "Ubuntu-24.04", "services": ["ssh"] },
+    { "id": "5", "listenAddress": "192.168.0.205", "distribution": "Ubuntu-24.04", "services": ["ssh"] },
+    { "id": "6", "listenAddress": "192.168.0.206", "distribution": "Ubuntu-24.04", "services": ["ssh"] }
+  ]
+}

@@ -1,27 +1,4 @@
 ---
-- name: Kafka 3노드 클러스터
-  hosts: kafka
-  become: true
-  any_errors_fatal: true
-  pre_tasks:
-    # 원본의 복제 수와 검증 로직은 3대 전체 실행을 전제로 한다.
-    - name: 대상 그룹과 전체 실행 범위 확인
-      ansible.builtin.assert:
-        that:
-          - groups['kafka'] | length == 3
-          - ansible_play_hosts_all | sort == groups['kafka'] | sort
-          - groups['kafka'] | select('match', '^kafka-[1-9][0-9]*$') | list | length == 3
-        fail_msg: kafka-N 형식의 서로 다른 3개 노드를 모두 지정해야 합니다. 부분 --limit 실행은 지원하지 않습니다.
-      run_once: true
-      tags: [always]
-
-    - name: 실제 접속 및 수신 주소 지정 확인
-      ansible.builtin.assert:
-        that:
-          - ip is defined
-          - not (ip | string).startswith('192.0.2.')
-        fail_msg: 예시 주소를 실제 Linux의 수신·광고 주소로 바꾸세요.
-      tags: [always]
-  roles:
-    - role: kafka
-      tags: [kafka]
+# 기존 경로로 실행해도 홈서버 전용 진입점을 사용한다.
+- name: 홈서버 Kafka 실행
+  ansible.builtin.import_playbook: home-server/kafka.yml

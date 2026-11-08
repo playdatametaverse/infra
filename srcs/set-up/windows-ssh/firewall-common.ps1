@@ -5,6 +5,8 @@ function Get-FirewallGroups {
 function Read-FirewallOptions {
     param([object[]]$Tokens)
     $known = @((Get-FirewallGroups).Values | ForEach-Object { $_ })
+    # .206은 방화벽을 설정받는 대상에만 포함한다.
+    $validAddresses = @{ ip = $known + @(206); Only = $known; rm = $known }
     $lists = @{ ip = @(); Only = @(); rm = @() }
     $seen = @{}
     $current = $null
@@ -28,7 +30,7 @@ function Read-FirewallOptions {
         }
         if (-not $current -or $value -notmatch '^[0-9]{1,3}$') { throw "옵션 뒤에 IP 끝자리 숫자를 공백으로 입력하세요: $value" }
         $number = [int]$value
-        if ($number -lt 1 -or $number -gt 254 -or $number -notin $known) { throw "등록되지 않은 IP 끝자리: $value" }
+        if ($number -lt 1 -or $number -gt 254 -or $number -notin $validAddresses[$current]) { throw "등록되지 않은 IP 끝자리: $value" }
         $lists[$current] += $number
     }
     if ($current -eq 'IdentityFile') { throw '-IdentityFile 뒤에 키 경로가 필요합니다.' }

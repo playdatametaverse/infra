@@ -1,0 +1,40 @@
+---
+# 실제 SSH 주소가 아니다. 모든 작업은 관리 PC에서 local 연결로만 실행한다.
+all:
+  vars:
+    ansible_connection: local
+    ansible_user: contract-check
+    ansible_port: 27
+    ansible_python_interpreter: /usr/bin/python3
+    java_home: /usr/lib/jvm/java-21-openjdk-amd64
+    kafka_bind_host: 0.0.0.0
+    kafka_broker_port: 9092
+    kafka_controller_port: 9093
+    kafka_advertised_host: "{{ ansible_host }}"
+    kafka_advertised_broker_port: 9097
+    kafka_advertised_controller_host: "{{ ansible_host }}"
+    kafka_advertised_controller_port: 9098
+    kafka_heap_mb: 512
+    # 실제 관리 PC의 OS와 별개로, 목표 Ubuntu 24.04의 입력 계약을 검사한다.
+    contract_target_facts:
+      distribution: Ubuntu
+      distribution_version: "24.04"
+      service_mgr: systemd
+      memtotal_mb: 16384
+  children:
+    kafka:
+      hosts:
+        alpha:
+          ansible_host: 10.240.10.11
+          kafka_node_id: 11
+        bravo:
+          ansible_host: 10.240.10.21
+          kafka_node_id: 27
+        charlie:
+          ansible_host: 10.240.10.31
+          kafka_node_id: 45
+    # -e contract_group=kafka_pair -e kafka_inventory_group=kafka_pair 로 2노드 거부 확인.
+    kafka_pair:
+      hosts:
+        alpha: {}
+        bravo: {}

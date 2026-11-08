@@ -1,4 +1,9 @@
 inventory/hosts.local.yml
 inventory/group_vars/*/vault.yml
+home-server/inventory/hosts.local.yml
+home-server/inventory/group_vars/*/vault.yml
+home-server/inventory/host_vars/*/vault.yml
 .venv/
 *.retry
+# 실제 DB 비밀값 파일은 소스에 포함하지 않는다.
+**/secrets.local.yml

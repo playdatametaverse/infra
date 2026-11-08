@@ -1,0 +1,15 @@
+---
+# main 또는 상위 실행 파일에서 prepare를 마친 뒤 호출한다.
+- name: 패키지 설치
+  ansible.builtin.include_role:
+    name: pkg
+    tasks_from: install
+    apply:
+      tags: [java_install]
+  vars:
+    pkg_names: ["{{ java_package }}"]
+  tags: [java_install]
+
+- name: 설치한 Java 검증
+  ansible.builtin.import_tasks: verify-runtime.yml
+  tags: [verify]

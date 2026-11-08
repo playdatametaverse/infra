@@ -1,6 +1,24 @@
 # 코드 탐색 라우팅
 
-Windows SSH·방화벽·WSL 설치 코드와 Kafka Ansible의 파일을 찾기 위한 문서다. 명시 참조의 경로는 프로젝트 루트 기준이며, 확인일은 2026-11-04다.
+Windows SSH·방화벽·WSL 설치 코드와 Kafka·PostgreSQL Ansible의 파일을 찾기 위한 문서다. 명시 참조의 경로는 프로젝트 루트 기준이며, Ansible 갱신 확인일은 2026-11-05다.
+
+## 파일별 라우팅 문서
+
+각 소스 묶음의 기준 폴더 아래 구조와 파일명을 그대로 유지하고, 대응하는 `files/` 아래에 원래 확장자를 포함한 이름으로 `.md`를 덧붙인다. 소스 파일 하나에 대응 문서 하나를 둔다. 묶음 README와 이 통합 문서는 별도 탐색 문서다.
+
+| 소스 기준 폴더 | 묶음 README | 파일별 문서 기준 폴더 | 대응 수 |
+| --- | --- | --- | ---: |
+| `srcs/ansible/` | [Kafka·PostgreSQL](ansibel/kafka/README.md) | `docs/conf-routing/ansibel/kafka/files/` | 115 |
+| `srcs/set-up/windows-ssh/` | [Windows SSH](set-up/windows-ssh/README.md) | `docs/conf-routing/set-up/windows-ssh/files/` | 5 |
+| `srcs/set-up/windows-wsl/` | [Windows WSL](set-up/windows-wsl/README.md) | `docs/conf-routing/set-up/windows-wsl/files/` | 16 |
+| `srcs/set-up/windows-portproxy/` | [Windows 포트 프록시](set-up/windows-portproxy/README.md) | `docs/conf-routing/set-up/windows-portproxy/files/` | 4 |
+| **합계** | | | **140** |
+
+예: `srcs/ansible/roles/java/tasks/main.yml`의 대응 문서는 [main.yml.md](ansibel/kafka/files/roles/java/tasks/main.yml.md)다. `srcs/set-up/windows-wsl/set-up.ps1`은 [set-up.ps1.md](set-up/windows-wsl/files/set-up.ps1.md)에 대응한다.
+
+`ansibel`은 지정한 라우팅 경로 표기다. 소스의 `srcs/ansible/`과 기존 요청 자료의 `docs/ansinle/` 폴더 이름은 변경하지 않는다. PostgreSQL 공통 역할과 AWS 실행 파일도 이 묶음에 문서를 둔다. 미구현 Connect·Spark·운영 서비스의 파일별 문서는 만들지 않는다.
+
+[정적 검증 기록](VALIDATION.md)에서 분석기 적용 범위와 조건부 선언의 확인 한계를 구분한다.
 
 ## 먼저 볼 곳
 
@@ -11,11 +29,15 @@ Windows SSH·방화벽·WSL 설치 코드와 Kafka Ansible의 파일을 찾기 �
 | WSL 설치 시작 | `srcs/set-up/windows-wsl/set-up.ps1` | [WSL README](../../srcs/set-up/windows-wsl/README.md) |
 | WSL 인증·전송·결과·실패 처리 | `srcs/set-up/windows-wsl/deploy-wsl.ps1` | [WSL README](../../srcs/set-up/windows-wsl/README.md) |
 | 대상 PC의 상세 상태 조회 | `srcs/set-up/windows-wsl/inspect-wsl.ps1` | 해당 PC에서 별도로 실행하는 진단 파일 |
-| Kafka 3노드 Ansible | `srcs/ansible/kafka.yml` | [실행 안내](../../srcs/ansible/README.md) · [파일 지도](../ansinle/kafka-files.md) |
+| Windows → WSL 포트 전달 | `srcs/set-up/windows-portproxy/portproxy.ps1` | [실행 안내](../../srcs/set-up/windows-portproxy/README.md) · [파일 지도](set-up/windows-portproxy/README.md) |
+| Kafka 동적 KRaft 3노드 Ansible | `srcs/ansible/home-server/kafka.yml` | [실행 안내](../../srcs/ansible/README.md) · [파일 지도](../ansinle/kafka-files.md) |
+| PostgreSQL·Patroni·etcd·HAProxy | `srcs/ansible/home-server/postgresql.yml` | [홈서버](../../srcs/ansible/home-server/README.md) · [AWS](../../srcs/ansible/aws/README.md) |
 
-Kafka Ansible은 소스 파일 20개와 `docs/ansinle/kafka-routing/` 아래 문서 20개가 1:1로 대응한다. 소스의 상대 폴더 구조와 파일명을 유지하고 `.md`를 덧붙이며, [파일 지도](../ansinle/kafka-files.md)에서 각 소스와 대응 문서로 이동한다.
+Ansible은 소스 파일 115개와 `docs/conf-routing/ansibel/kafka/files/` 아래 문서 115개가 1:1로 대응한다. [Ansible 묶음 README](ansibel/kafka/README.md)와 [파일 지도](../ansinle/kafka-files.md)에서 각 소스와 대응 문서로 이동한다. 홈서버의 관측한 PostgreSQL 복제 출발지는 `home-server/inventory/host_vars/home-node-201.yml`·`home-node-202.yml`·`home-node-203.yml`에 각각 둔다.
 
-초기 구성 자료는 [set-up.md](../set-up/set-up.md), Windows + WSL 인프라 요청은 [ansible.md](../ansinle/ansible.md)를 참고한다. 요청 자료는 구현 완료 목록이 아니다. srcs/ansible에는 기존 프로젝트에서 가져온 Kafka·Java·패키지 역할과 Kafka 전용 진입점이 있다. 실제 서버에 배포하지 않았으며 PostgreSQL·portproxy 배포 구현은 추가하지 않았다. docs/ansinle/send.zip은 압축을 풀어 분석하지 않았다.
+초기 구성 자료는 [set-up.md](../set-up/set-up.md), Windows + WSL 인프라 요청은 [ansible.md](../ansinle/ansible.md)를 참고한다. 요청 자료는 구현 완료 목록이 아니다. Kafka·Java·패키지 역할에 더해 홈서버·AWS PostgreSQL·Patroni·etcd·HAProxy 구성과 검증 진입점을 작성했다. [PostgreSQL 검증](../ansinle/postgresql-validation.md)은 임시 로컬 실행과 실제 배포를 구분한다. 대상 홈서버·AWS 클러스터 배포는 이번 작업에서 하지 않았다. portproxy의 기존 기록은 별도 Windows 스크립트에서 2026-11-04 노드 1~4 규칙 적용·WSL SSH 확인이며 노드 5~6과 클러스터 통신 검증은 남아 있다. 이번 PostgreSQL 작업은 portproxy 소스를 변경하지 않았다. send.zip은 참고 자료로만 읽었으며 Mac 관리 스크립트를 실행하지 않았다.
+
+후속 확인에서는 홈서버 세 노드의 Windows 5437 → WSL 5432 경로를 다른 두 노드에서 각각 접속하는 6방향 임시 TCP 검사를 수행하고 수신 측 출발지를 기록했다. 이 관측에 따라 host_vars를 추가했으며 PostgreSQL 서비스 배포·인증·복제 완료로 표시하지 않는다.
 
 ## 호출 흐름
 

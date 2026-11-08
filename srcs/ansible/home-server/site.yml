@@ -1,0 +1,7 @@
+---
+# 서비스별 실행 파일을 순서대로 묶는다. 각각의 파일로 독립 실행할 수도 있다.
+- name: Kafka 클러스터 구성
+  ansible.builtin.import_playbook: kafka.yml
+
+- name: PostgreSQL 클러스터 구성
+  ansible.builtin.import_playbook: postgresql.yml

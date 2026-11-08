@@ -1,0 +1,130 @@
+---
+# prepare와 validate-state 및 메모리 안의 템플릿만 검사한다. 설치·기동·SSH 작업은 없다.
+# 실패 사례는 Ansible 종료 코드가 0이 아니고 해당 입력 검증에서 실패해야 통과로 판단한다.
+- name: Kafka 입력·주소·초기 구성 기록 계약 검사
+  hosts: "{{ contract_group | default('kafka') }}"
+  gather_facts: false
+  any_errors_fatal: true
+  vars:
+    contract_case: valid
+    # 인벤토리의 ansible_facts는 Ansible 내부 값으로 가려지므로 플레이 변수로 전달한다.
+    ansible_facts: "{{ contract_target_facts }}"
+  tasks:
+    - name: 지원하는 검사 사례인지 확인
+      ansible.builtin.assert:
+        that:
+          - contract_case in ['valid', 'fresh', 'missing-user', 'missing-heap', 'duplicate-id', 'invalid-data-path', 'manifest-endpoint', 'manifest-data-path', 'manifest-duplicate-directory', 'meta-cluster', 'meta-node', 'meta-directory', 'initialized-record']
+
+    - name: SSH 사용자 누락 사례 준비
+      ansible.builtin.set_fact:
+        ansible_user: ""
+      when: contract_case == 'missing-user'
+
+    - name: 메모리 배정 누락 사례 준비
+      ansible.builtin.set_fact:
+        kafka_heap_mb: 0
+      when: contract_case == 'missing-heap'
+
+    - name: 중복 노드 ID 사례 준비
+      ansible.builtin.set_fact:
+        kafka_node_id: 11
+      when: contract_case == 'duplicate-id'
+
+    - name: Windows 파일시스템 데이터 경로 사례 준비
+      ansible.builtin.set_fact:
+        kafka_data_dir: /mnt/c/kafka-data
+      when: contract_case == 'invalid-data-path'
+
+    - name: 실제 역할의 입력 검사와 주소 준비 실행
+      ansible.builtin.import_role:
+        name: kafka
+        tasks_from: prepare
+
+    - name: 서버 설정 템플릿을 메모리 안에서 렌더링
+      ansible.builtin.set_fact:
+        contract_properties: "{{ lookup('ansible.builtin.template', playbook_dir ~ '/../roles/kafka/templates/server.properties.j2') }}"
+
+    - name: WSL 수신·Windows 광고 주소와 명시 노드 ID 확인
+      ansible.builtin.assert:
+        that:
+          - "'listeners=BROKER://0.0.0.0:9092,CONTROLLER://0.0.0.0:9093' in contract_properties.splitlines()"
+          - "('advertised.listeners=BROKER://' ~ ansible_host ~ ':9097,CONTROLLER://' ~ ansible_host ~ ':9098') in contract_properties.splitlines()"
+          - "('node.id=' ~ kafka_node_id) in contract_properties.splitlines()"
+          - "'controller.quorum.bootstrap.servers=10.240.10.11:9098,10.240.10.21:9098,10.240.10.31:9098' in contract_properties.splitlines()"
+          - "'listener.security.protocol.map=BROKER:PLAINTEXT,CONTROLLER:PLAINTEXT' in contract_properties.splitlines()"
+          - "not (contract_properties is search('(?m)^controller\\.quorum\\.voters='))"
+          - kafka_expected_voters | map(attribute='node_id') | list == [11, 27, 45]
+          - kafka_broker_endpoints == ['10.240.10.11:9097', '10.240.10.21:9097', '10.240.10.31:9097']
+
+    - name: 검증 전용 초기 구성 명세 읽기
+      ansible.builtin.include_vars:
+        file: manifest.yml
+        name: kafka_cluster_manifest
+
+    - name: 기존 컨트롤러 주소 불일치 사례 준비
+      ansible.builtin.set_fact:
+        kafka_cluster_manifest: "{{ kafka_cluster_manifest | combine({'voters': [kafka_cluster_manifest.voters[0] | combine({'port': 9093})] + kafka_cluster_manifest.voters[1:]}) }}"
+      when: contract_case == 'manifest-endpoint'
+
+    - name: 중복 디렉터리 ID 사례 준비
+      ansible.builtin.set_fact:
+        kafka_cluster_manifest: "{{ kafka_cluster_manifest | combine({'voters': [kafka_cluster_manifest.voters[0] | combine({'directory_id': kafka_cluster_manifest.voters[1].directory_id})] + kafka_cluster_manifest.voters[1:]}) }}"
+      when: contract_case == 'manifest-duplicate-directory'
+
+    - name: 기록된 데이터 경로 불일치 사례 준비
+      ansible.builtin.set_fact:
+        kafka_cluster_manifest: "{{ kafka_cluster_manifest | combine({'voters': [kafka_cluster_manifest.voters[0] | combine({'data_dir': '/var/lib/kafka/other-data'})] + kafka_cluster_manifest.voters[1:]}) }}"
+      when: contract_case == 'manifest-data-path'
+
+    - name: 기존 meta.properties의 메모리 내 입력 준비
+      ansible.builtin.set_fact:
+        kafka_local_meta:
+          version: "1"
+          cluster.id: "{{ kafka_cluster_manifest.cluster_id }}"
+          node.id: "{{ kafka_node_id | string }}"
+          directory.id: "{{ (kafka_cluster_manifest.voters | selectattr('name', 'equalto', inventory_hostname) | first).directory_id }}"
+
+    - name: 기존 노드의 초기화 완료 기록 준비
+      ansible.builtin.set_fact:
+        kafka_local_initialized:
+          cluster_id: "{{ kafka_cluster_manifest.cluster_id }}"
+          node_id: "{{ kafka_node_id }}"
+          directory_id: "{{ kafka_local_meta['directory.id'] }}"
+          data_dir: "{{ kafka_data_dir }}"
+
+    - name: 최초 구축의 빈 메타데이터 사례 준비
+      ansible.builtin.set_fact:
+        kafka_local_meta: {}
+        kafka_local_initialized: {}
+      when: contract_case == 'fresh'
+
+    - name: 초기화 완료 기록 불일치 사례 준비
+      ansible.builtin.set_fact:
+        kafka_local_initialized: "{{ kafka_local_initialized | combine({'node_id': 999}) }}"
+      when: contract_case == 'initialized-record'
+
+    - name: 기존 클러스터 ID 불일치 사례 준비
+      ansible.builtin.set_fact:
+        kafka_local_meta: "{{ kafka_local_meta | combine({'cluster.id': 'AAAAAAAAAAAAAAAAAAAAAA'}) }}"
+      when: contract_case == 'meta-cluster'
+
+    - name: 기존 노드 ID 불일치 사례 준비
+      ansible.builtin.set_fact:
+        kafka_local_meta: "{{ kafka_local_meta | combine({'node.id': '999'}) }}"
+      when: contract_case == 'meta-node'
+
+    - name: 기존 디렉터리 ID 불일치 사례 준비
+      ansible.builtin.set_fact:
+        kafka_local_meta: "{{ kafka_local_meta | combine({'directory.id': 'AAAAAAAAAAAAAAAAAAAAAA'}) }}"
+      when: contract_case == 'meta-directory'
+
+    - name: 실제 역할의 초기 명세·메타데이터 대조 실행
+      ansible.builtin.import_role:
+        name: kafka
+        tasks_from: validate-state
+
+    - name: 노드 이름과 실제 명시 ID가 연결됐는지 확인
+      ansible.builtin.assert:
+        that:
+          - kafka_manifest_node.name == inventory_hostname
+          - kafka_manifest_node.node_id == kafka_node_id

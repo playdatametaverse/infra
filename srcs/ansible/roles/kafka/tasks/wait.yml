@@ -1,0 +1,13 @@
+---
+# 최초 기동과 순차 재시작에서 포트 대기만 공유한다. 서비스 상태는 바꾸지 않는다.
+- name: 각 노드의 외부 브로커 포트 응답 대기
+  ansible.builtin.wait_for:
+    host: "{{ kafka_advertised_host }}"
+    port: "{{ kafka_advertised_broker_port }}"
+    timeout: "{{ kafka_start_timeout }}"
+
+- name: 각 노드의 외부 컨트롤러 포트 응답 대기
+  ansible.builtin.wait_for:
+    host: "{{ kafka_advertised_controller_host }}"
+    port: "{{ kafka_advertised_controller_port }}"
+    timeout: "{{ kafka_start_timeout }}"

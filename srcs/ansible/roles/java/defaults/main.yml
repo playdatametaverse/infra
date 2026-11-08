@@ -1,3 +1,8 @@
 ---
-# Kafka, Spark, ZooKeeper 공용 (AL2023 기본 저장소)
-java_home: /usr/lib/jvm/java-17-amazon-corretto
+# 서비스는 이 경로의 Java를 직접 사용하며 전역 alternatives 설정에 의존하지 않는다.
+java_major_version: 21
+java_package: "{{ java_platform.package }}"
+java_home: "{{ java_platform.home }}"
+java_ubuntu_architectures:
+  x86_64: amd64
+  aarch64: arm64

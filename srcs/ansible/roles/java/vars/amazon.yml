@@ -1,2 +1,4 @@
 ---
-java_package: java-17-amazon-corretto-headless   # AL2023 기본 저장소
+# 기존 Amazon Linux 지원은 유지하고, alternatives 대신 아키텍처별 실제 경로를 쓴다.
+package: "java-{{ java_major_version }}-amazon-corretto-headless"
+home: "/usr/lib/jvm/java-{{ java_major_version }}-amazon-corretto.{{ ansible_facts['architecture'] }}"

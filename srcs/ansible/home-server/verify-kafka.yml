@@ -1,0 +1,31 @@
+---
+- name: 설치 변경 없이 Kafka 상태 검증
+  hosts: kafka
+  gather_facts: false
+  become: true
+  any_errors_fatal: true
+  strategy: linear
+  pre_tasks:
+    - name: 접속 전에 검증 대상과 입력 확인
+      ansible.builtin.import_role:
+        name: kafka
+        tasks_from: validate
+    - name: Linux 실행 환경 조회
+      ansible.builtin.setup:
+  tasks:
+    - name: 설치된 Java 확인
+      ansible.builtin.import_role:
+        name: java
+        tasks_from: verify
+    - name: Kafka 검증용 변수 준비
+      ansible.builtin.import_role:
+        name: kafka
+        tasks_from: prepare-runtime
+    - name: 기존 Kafka 상태 읽기
+      ansible.builtin.import_role:
+        name: kafka
+        tasks_from: inspect
+    - name: Kafka 상태 검증
+      ansible.builtin.import_role:
+        name: kafka
+        tasks_from: verify

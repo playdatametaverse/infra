@@ -1,0 +1,67 @@
+---
+# 서비스 전체를 동시에 재시작하지 않는다. 호출하는 play는 반드시 serial: 1이어야 한다.
+- name: 단일 노드 실행 조건 확인
+  ansible.builtin.assert:
+    that: ansible_play_batch | length == 1
+    fail_msg: 설정 적용은 serial 1인 play에서만 실행해야 한다.
+
+- name: 재시작 전 컨트롤러 상태 확인
+  ansible.builtin.include_tasks: health.yml
+  when: kafka_restart_required | bool
+
+- name: 재시작 전 복제 불완전 파티션 확인
+  ansible.builtin.command:
+    argv:
+      - timeout
+      - "{{ kafka_cli_timeout | string }}"
+      - "{{ kafka_home }}/bin/kafka-topics.sh"
+      - --bootstrap-server
+      - "{{ kafka_broker_endpoints | join(',') }}"
+      - --describe
+      - --under-replicated-partitions
+  environment: "{{ kafka_cli_env }}"
+  become_user: "{{ kafka_user }}"
+  register: kafka_under_replicated
+  changed_when: false
+  failed_when: kafka_under_replicated.rc != 0 or kafka_under_replicated.stdout | trim | length > 0
+  when: kafka_restart_required | bool
+
+- name: 변경된 Kafka 한 노드 재시작
+  ansible.builtin.systemd_service:
+    name: "{{ kafka_service_name }}"
+    state: restarted
+    daemon_reload: true
+  when: kafka_restart_required | bool
+
+- name: 재시작 후 포트 응답 확인
+  ansible.builtin.include_tasks: wait.yml
+  when: kafka_restart_required | bool
+
+- name: 재시작 후 컨트롤러 복구 확인
+  ansible.builtin.include_tasks: health.yml
+  when: kafka_restart_required | bool
+
+- name: 다음 노드 처리 전 브로커 복제 복구 확인
+  ansible.builtin.command:
+    argv:
+      - timeout
+      - "{{ kafka_cli_timeout | string }}"
+      - "{{ kafka_home }}/bin/kafka-topics.sh"
+      - --bootstrap-server
+      - "{{ kafka_broker_endpoints | join(',') }}"
+      - --describe
+      - --under-replicated-partitions
+  environment: "{{ kafka_cli_env }}"
+  become_user: "{{ kafka_user }}"
+  register: kafka_recovered_partitions
+  changed_when: false
+  until: kafka_recovered_partitions.rc == 0 and kafka_recovered_partitions.stdout | trim | length == 0
+  retries: "{{ kafka_health_retries }}"
+  delay: "{{ kafka_health_delay }}"
+  when: kafka_restart_required | bool
+
+- name: 정상 적용 후 재시작 대기 기록 정리
+  ansible.builtin.file:
+    path: "{{ kafka_config_dir }}/restart-required"
+    state: absent
+  when: kafka_restart_required | bool

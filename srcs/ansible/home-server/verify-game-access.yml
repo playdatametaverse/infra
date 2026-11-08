@@ -1,0 +1,24 @@
+---
+# 게임 앱 설정·패키지를 바꾸지 않고 각 서버에서 Windows 전달 포트까지 확인한다.
+- name: 게임 서버에서 Kafka TCP 접속 검사
+  hosts: game_servers
+  gather_facts: false
+  become: false
+  any_errors_fatal: true
+  pre_tasks:
+    - name: 게임 서버 SSH 사용자와 Kafka 대상 확인
+      ansible.builtin.assert:
+        that:
+          - ansible_user | default('') | length > 0
+          - ansible_user | default('') != 'CHANGE_ME'
+          - groups['kafka'] | default([]) | length == 3
+  tasks:
+    - name: 게임 서버에서 각 Kafka 브로커 외부 포트 확인
+      ansible.builtin.wait_for:
+        host: "{{ hostvars[item].kafka_advertised_host }}"
+        port: "{{ hostvars[item].kafka_advertised_broker_port }}"
+        connect_timeout: 5
+        timeout: 15
+      loop: "{{ groups['kafka'] }}"
+      loop_control:
+        label: "{{ item }}"

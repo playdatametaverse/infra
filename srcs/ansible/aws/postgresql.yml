@@ -1,0 +1,3 @@
+---
+# 홈서버와 독립된 인벤토리·etcd 범위를 사용한다.
+- ansible.builtin.import_playbook: ../playbooks/postgresql.yml

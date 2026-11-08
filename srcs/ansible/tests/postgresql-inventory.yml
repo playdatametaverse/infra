@@ -1,0 +1,54 @@
+---
+# 운영 주소·비밀값이 아니다. 모든 작업은 관리 PC에서 local 연결로 수행한다.
+all:
+  vars:
+    ansible_connection: local
+    ansible_user: contract-check
+    ansible_python_interpreter: /usr/bin/python3
+    postgresql_superuser_password: test-only-admin-not-for-deployment
+    postgresql_replication_password: test-only-replication-not-for-deployment
+    postgresql_replication_cidrs: [10.230.0.0/24]
+    postgresql_client_cidrs: [10.231.0.0/24]
+    patroni_cluster_name: contract-postgresql
+    etcd_cluster_token: contract-etcd
+    # 같은 인벤토리 호스트에 세 서비스를 배치하는 경우도 같은 검사로 확인한다.
+    etcd_inventory_group: "{{ 'postgresql' if contract_layout | default('split') == 'colocated' else 'etcd' }}"
+    patroni_etcd_inventory_group: "{{ etcd_inventory_group }}"
+    haproxy_inventory_group: "{{ 'postgresql' if contract_layout | default('split') == 'colocated' else 'haproxy' }}"
+    postgresql_bind_host: "{{ contract_bind_host | default('0.0.0.0') }}"
+    patroni_bind_host: "{{ contract_bind_host | default('0.0.0.0') }}"
+    etcd_bind_host: "{{ contract_bind_host | default('0.0.0.0') }}"
+    postgresql_port: "{{ 5437 if contract_profile | default('home') == 'aws' else 5432 }}"
+    postgresql_advertised_port: 5437
+    patroni_port: "{{ 8013 if contract_profile | default('home') == 'aws' else 8008 }}"
+    patroni_advertised_port: 8013
+    etcd_client_port: "{{ 2384 if contract_profile | default('home') == 'aws' else 2379 }}"
+    etcd_peer_port: "{{ 2385 if contract_profile | default('home') == 'aws' else 2380 }}"
+    etcd_advertised_client_port: 2384
+    etcd_advertised_peer_port: 2385
+    haproxy_rw_port: "{{ 5005 if contract_profile | default('home') == 'aws' else 5000 }}"
+    haproxy_ro_port: "{{ 5006 if contract_profile | default('home') == 'aws' else 5001 }}"
+    haproxy_advertised_rw_port: 5005
+    haproxy_advertised_ro_port: 5006
+    contract_target_facts:
+      distribution: Ubuntu
+      distribution_version: "24.04"
+      distribution_major_version: "24"
+      distribution_release: noble
+      architecture: x86_64
+      service_mgr: systemd
+      memtotal_mb: 16384
+  children:
+    postgresql:
+      hosts:
+        pg-alpha: {ansible_host: 10.230.0.11}
+        pg-bravo: {ansible_host: 10.230.0.12}
+        pg-charlie: {ansible_host: 10.230.0.13}
+    etcd:
+      hosts:
+        dcs-alpha: {ansible_host: 10.230.0.21}
+        dcs-bravo: {ansible_host: 10.230.0.22}
+        dcs-charlie: {ansible_host: 10.230.0.23}
+    haproxy:
+      hosts:
+        proxy-alpha: {ansible_host: 10.230.0.31}

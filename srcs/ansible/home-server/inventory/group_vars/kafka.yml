@@ -1,0 +1,16 @@
+---
+# Windows 수신 포트는 별도 브랜치의 portproxy가 WSL 기본 포트로 전달한다.
+kafka_bind_host: 0.0.0.0
+kafka_broker_port: 9092
+kafka_controller_port: 9093
+kafka_advertised_host: "{{ ansible_host }}"
+kafka_advertised_broker_port: 9097
+kafka_advertised_controller_host: "{{ ansible_host }}"
+kafka_advertised_controller_port: 9098
+kafka_security_protocol: PLAINTEXT
+
+# Kafka 4.3.1 실행 스크립트의 기본 힙(-Xms1G -Xmx1G)과 같은 노드당 1024 MiB다.
+kafka_heap_mb: 1024
+kafka_data_dir: /var/lib/kafka/data
+kafka_log_dir: /var/log/kafka
+kafka_config_dir: /etc/kafka
