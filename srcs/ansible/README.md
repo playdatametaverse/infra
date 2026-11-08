@@ -55,7 +55,7 @@ Patroni의 etcd 접속 목록도 같은 기준으로 만들고 `etcd3.use_proxie
 | --- | --- |
 | 설치 버전 | PostgreSQL 18.6, Patroni 4.1.5, Patroni Python 3.13.18, etcd 3.7.3, HAProxy 3.2.26. 각 역할의 `defaults/main.yml`에 기록 |
 | 복제 정책 | `synchronous_mode: quorum`, 동기 노드 1, `synchronous_mode_strict: false`, `synchronous_commit: on` |
-| DB 시작값 | `shared_buffers: 128MB`, `work_mem: 4MB`, `maintenance_work_mem: 64MB`, `max_connections: 100` |
+| DB 시작값 | `shared_buffers: 128MB`, `work_mem: 4MB`, `maintenance_work_mem: 64MB`. `max_connections`는 공통/AWS 기본 100, 홈서버는 실제 실행값에 맞춘 200 |
 | HAProxy 시작값 | 기본/AWS connect 10s, client/server 1m. 홈서버는 connect 4s, 기본 30m, DB 연결 7d와 TCP keepalive |
 | HAProxy 범위 | `/primary`·`/replica`로 쓰기·읽기 분리. 홈서버 CDC 프로필은 loopback stats 7000, fastinter 500ms, 장애 판정 시 기존 연결 종료 |
 | WAL 준비 | 홈서버는 sync_replication_slots=on, 명시적 ignore_slots와 pg-slotsync 서비스·역할 변경/종료 훅. 앱 DB·CDC 논리 슬롯·커넥터는 생성하지 않음 |

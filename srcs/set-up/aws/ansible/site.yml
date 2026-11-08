@@ -1,0 +1,3 @@
+---
+- ansible.builtin.import_playbook: prepare.yml
+- ansible.builtin.import_playbook: playbooks/postgresql.yml

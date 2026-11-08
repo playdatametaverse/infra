@@ -1,0 +1,6 @@
+bucket = "metaverse-tfstate-541308265856-ap-northeast-2-an"
+key = "metaverse/standalone-postgresql.tfstate"
+region = "ap-northeast-2"
+profile = "account-1"
+encrypt = true
+use_lockfile = true

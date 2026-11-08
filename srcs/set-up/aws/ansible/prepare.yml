@@ -1,0 +1,74 @@
+---
+- name: Validate all inputs and SSH before making changes
+  hosts: bastion:postgresql
+  gather_facts: false
+  become: true
+  any_errors_fatal: true
+  tasks:
+    - ansible.builtin.assert:
+        that:
+          - not ansible_check_mode
+          - groups['postgresql'] | length == 3
+          - groups['bastion'] == ['bastion-1']
+          - (groups['postgresql'] + groups['bastion']) | difference(ansible_play_hosts_all) | length == 0
+          - ansible_host not in ['CHANGE_ME', '192.0.2.10']
+          - vault_postgresql_superuser_password is string and vault_postgresql_superuser_password | length > 0
+          - vault_postgresql_replication_password is string and vault_postgresql_replication_password | length > 0
+          - vault_postgresql_superuser_password != vault_postgresql_replication_password
+      no_log: true
+    - name: Validate data volume identity
+      ansible.builtin.assert:
+        that: db_data_volume_id is match('^vol-[0-9a-f]{8,17}$')
+      when: inventory_hostname in groups['postgresql']
+    - ansible.builtin.wait_for_connection:
+        timeout: 90
+    - name: Wait for initial SSH and cloud-init configuration
+      ansible.builtin.command: cloud-init status --wait
+      register: cloud_init
+      changed_when: false
+      failed_when: cloud_init.rc != 0
+    - ansible.builtin.setup:
+
+- name: Configure the bastion download proxy
+  hosts: bastion
+  become: true
+  gather_facts: false
+  any_errors_fatal: true
+  roles:
+    - download_proxy
+
+- name: Prepare AWS database disks and download connectivity
+  hosts: postgresql
+  become: true
+  gather_facts: false
+  any_errors_fatal: true
+  environment: "{{ db_download_environment }}"
+  tasks:
+    - name: Check HTTPS through the explicit proxy
+      ansible.builtin.uri:
+        url: https://apt.postgresql.org/pub/repos/apt/
+        status_code: 200
+        timeout: 30
+    - name: Configure apt proxy for installs and later package maintenance
+      ansible.builtin.copy:
+        dest: /etc/apt/apt.conf.d/80-metaverse-db-proxy
+        mode: '0644'
+        content: |
+          Acquire::http::Proxy "{{ db_proxy_url }}";
+          Acquire::https::Proxy "{{ db_proxy_url }}";
+    - name: Prepare only the Terraform data volume
+      ansible.builtin.include_role:
+        name: data_volume
+    - name: Require the mounted data disk before Patroni can start after reboot
+      ansible.builtin.file:
+        path: /etc/systemd/system/patroni.service.d
+        state: directory
+        mode: '0755'
+    - ansible.builtin.copy:
+        dest: /etc/systemd/system/patroni.service.d/data-volume.conf
+        mode: '0644'
+        content: |
+          [Unit]
+          RequiresMountsFor=/srv/postgresql
+    - ansible.builtin.systemd_service:
+        daemon_reload: true

@@ -1,0 +1,2 @@
+*.sh text eol=lf
+ansible/roles/patroni/files/standby-slots-sync text eol=lf

@@ -1,0 +1,45 @@
+---
+# Copied home-server policy, with AWS network identity and disk path overrides.
+patroni_cluster_name: aws-standalone-postgresql
+etcd_cluster_token: aws-standalone-postgresql-etcd
+postgresql_port: 5437
+postgresql_advertised_host: "{{ ansible_host }}"
+postgresql_advertised_port: 5437
+patroni_port: 8013
+patroni_advertised_host: "{{ ansible_host }}"
+patroni_advertised_port: 8013
+etcd_client_port: 2384
+etcd_peer_port: 2385
+etcd_advertised_host: "{{ ansible_host }}"
+etcd_advertised_client_port: 2384
+etcd_advertised_peer_port: 2385
+postgresql_data_dir: /srv/postgresql/18/patroni
+postgresql_max_connections: 200
+haproxy_rw_port: 5000
+haproxy_ro_port: 5001
+haproxy_bind_host: 127.0.0.1
+haproxy_advertised_host: 127.0.0.1
+haproxy_advertised_rw_port: 5000
+haproxy_advertised_ro_port: 5001
+haproxy_cdc_profile: true
+haproxy_timeout_connect: 4s
+haproxy_timeout_client: 30m
+haproxy_timeout_server: 30m
+haproxy_build_jobs: 1
+postgresql_superuser_password: "{{ vault_postgresql_superuser_password | default(none) }}"
+postgresql_replication_password: "{{ vault_postgresql_replication_password | default(none) }}"
+postgresql_client_cidrs: []
+# AWS has no WSL portproxy: Terraform supplies the three actual EC2 /32s.
+# Do not copy the home's broad 'samenet' app rule into the VPC.
+patroni_extra_pg_hba:
+  - host replication replicator 127.0.0.1/32 scram-sha-256
+patroni_slotsync_enabled: true
+patroni_slotsync_interval: 2
+patroni_slotsync_allow: [ads_outbox_slot, ads_e2e_slot, metaverse_outbox_slot]
+patroni_dynamic_config_overrides:
+  postgresql:
+    parameters:
+      sync_replication_slots: "on"
+  ignore_slots:
+    - {name: ads_outbox_slot, type: logical, database: ads, plugin: pgoutput}
+    - {name: metaverse_outbox_slot, type: logical, database: metaverse, plugin: pgoutput}

@@ -3,6 +3,8 @@
 patroni_cluster_name: home-postgresql
 etcd_cluster_token: home-postgresql-etcd
 postgresql_port: 5432
+# 2026-11-08 세 노드의 DCS와 pg_settings에서 확인한 실행값.
+postgresql_max_connections: 200
 postgresql_advertised_host: "{{ ansible_host }}"
 postgresql_advertised_port: 5437
 patroni_port: 8008

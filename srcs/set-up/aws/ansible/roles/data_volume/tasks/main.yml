@@ -1,0 +1,100 @@
+---
+- name: Identify the Terraform EBS volume by its NVMe serial
+  ansible.builtin.set_fact:
+    db_volume_device: "/dev/disk/by-id/nvme-Amazon_Elastic_Block_Store_{{ db_data_volume_id | replace('-', '') }}"
+- ansible.builtin.wait_for:
+    path: "{{ db_volume_device }}"
+    timeout: 90
+- name: Inspect the device without modifying its contents
+  ansible.builtin.command:
+    argv: [lsblk, --json, --output, "TYPE,SERIAL,FSTYPE,UUID,MOUNTPOINTS", "{{ db_volume_device }}"]
+  register: db_disk_info
+  changed_when: false
+- ansible.builtin.set_fact:
+    db_disk: "{{ (db_disk_info.stdout | from_json).blockdevices[0] }}"
+- name: Reject partitions, unexpected identities and other mount locations
+  ansible.builtin.assert:
+    that:
+      - db_disk.type == 'disk'
+      - db_disk.serial == db_data_volume_id | replace('-', '')
+      - db_disk.children | default([]) | length == 0
+      - db_disk.fstype in [none, '', 'ext4']
+      - db_disk.mountpoints | reject('equalto', none) | reject('equalto', '') | difference(['/srv/postgresql']) | length == 0
+- name: Refuse a different volume already mounted at the database target
+  ansible.builtin.command:
+    argv: [findmnt, --noheadings, --output, UUID, --mountpoint, /srv/postgresql]
+  register: db_existing_mount
+  changed_when: false
+  failed_when: db_existing_mount.rc not in [0, 1]
+- ansible.builtin.assert:
+    that:
+      - db_existing_mount.rc == 1 or ('/srv/postgresql' in db_disk.mountpoints and db_existing_mount.stdout | trim == db_disk.uuid)
+- ansible.builtin.stat:
+    path: /etc/metaverse-pg-volume
+  register: db_volume_record
+- name: Read the existing volume claim
+  ansible.builtin.slurp:
+    src: /etc/metaverse-pg-volume
+  register: db_volume_claim
+  when: db_volume_record.stat.exists
+- name: Reject unclaimed filesystems or a different volume
+  ansible.builtin.assert:
+    that:
+      - db_volume_record.stat.exists or db_disk.fstype in [none, '']
+      - not db_volume_record.stat.exists or (db_volume_claim.content | b64decode | trim) == db_data_volume_id
+    fail_msg: Existing filesystem or volume identity is not owned by this deployment. Automatic adoption/reformatting is refused.
+- name: Check all signatures before considering a blank disk
+  ansible.builtin.command:
+    argv: [wipefs, --no-act, --noheadings, --output, TYPE, "{{ db_volume_device }}"]
+  register: db_signatures
+  changed_when: false
+- ansible.builtin.assert:
+    that: db_disk.fstype == 'ext4' or db_signatures.stdout | trim == ''
+- ansible.builtin.copy:
+    dest: /etc/metaverse-pg-volume
+    content: "{{ db_data_volume_id }}\n"
+    mode: '0600'
+- name: Format a confirmed empty data disk only
+  ansible.builtin.command:
+    argv: [mkfs.ext4, "{{ db_volume_device }}"]
+  when: db_disk.fstype in [none, '']
+- ansible.builtin.file:
+    path: /srv/postgresql
+    state: directory
+    mode: '0755'
+- name: Refuse to hide files beneath an unmounted data directory
+  ansible.builtin.find:
+    paths: /srv/postgresql
+    hidden: true
+    file_type: any
+    recurse: false
+  register: db_mount_contents
+  when: "'/srv/postgresql' not in db_disk.mountpoints"
+- ansible.builtin.assert:
+    that: db_mount_contents.matched == 0
+  when: "'/srv/postgresql' not in db_disk.mountpoints"
+- ansible.builtin.command:
+    argv: [blkid, -s, UUID, -o, value, "{{ db_volume_device }}"]
+  register: db_uuid
+  changed_when: false
+- name: Refuse a conflicting existing fstab mount
+  ansible.builtin.command:
+    argv: [findmnt, --fstab, --noheadings, --output, SOURCE, --mountpoint, /srv/postgresql]
+  register: db_fstab
+  changed_when: false
+  failed_when: db_fstab.rc not in [0, 1]
+- ansible.builtin.assert:
+    that: db_fstab.rc == 1 or db_fstab.stdout | trim == 'UUID=' ~ db_uuid.stdout | trim
+- ansible.builtin.lineinfile:
+    path: /etc/fstab
+    line: "UUID={{ db_uuid.stdout | trim }} /srv/postgresql ext4 defaults 0 2"
+    regexp: '^UUID=\S+\s+/srv/postgresql\s+'
+- ansible.builtin.command:
+    argv: [mount, /srv/postgresql]
+  when: "'/srv/postgresql' not in db_disk.mountpoints"
+- ansible.builtin.command:
+    argv: [findmnt, --noheadings, --output, UUID, --mountpoint, /srv/postgresql]
+  register: db_mounted
+  changed_when: false
+- ansible.builtin.assert:
+    that: db_mounted.stdout | trim == db_uuid.stdout | trim

@@ -143,3 +143,20 @@ ANSIBLE_CONFIG=ansible.cfg ANSIBLE_ROLES_PATH="$PWD/roles" ansible-playbook \
 ```
 
 운영 서버를 재배포·재시작하지 않았고, 장애 전환·백업 복원·앱 연결·CDC 데이터 전달은 시험하지 않았다. localhost HAProxy의 성공이 게임 서버에서의 접속 성공을 뜻하지 않는다. 기존 관리 기록 검사는 그대로 유지하며 기록 없는 운영 데이터를 자동 채택하거나 초기화하지 않는다.
+
+## 2026-11-08 18:49 KST 재접속 대조
+
+기준 HEAD `24da3c6`, 브랜치 `infra;#3`. Windows SSH → WSL root를 통해 `.201`·`.202`·`.203` 모두 직접 조회했다. 서비스 재시작·설정 쓰기·데이터 변경 없이 Patroni API, 선별한 설정 파일, PostgreSQL 카탈로그를 읽었다. 비밀번호는 수집하지 않았으며 인증값의 동일성은 비교 범위에서 제외했다.
+
+| 항목 | 이번 관측 및 조치 |
+| --- | --- |
+| 실행 상태 | 세 노드의 Patroni·etcd·haproxy-postgresql·pg-slotsync 모두 active. .202 Primary, .201/.203 streaming·quorum, 조회 시 lag 0, system identifier 동일 |
+| 실행 버전 | PostgreSQL 18.6, Patroni 4.1.5, etcd 3.7.3, HAProxy 3.2.26 |
+| 최대 연결 수 불일치 | 기존 홈서버 코드는 공통 기본 100을 사용했지만 실제 DCS·세 노드 pg_settings는 200, pending_restart=false. 홈서버 group_vars에 postgresql_max_connections=200을 명시했다. 공통/AWS 기본값은 유지 |
+| Patroni 및 etcd | 실제 인벤토리로 로컬 렌더링한 DCS가 세 노드의 현재 /config와 일치. 인증을 제외한 PostgreSQL 설정·HBA·콜백·종료 훅, Patroni 이름·주소·etcd 접속 목록, etcd 설정 전체도 일치 |
+| HAProxy | 주석·공백과 defaults 블록 내 독립 옵션의 순서 차이를 제외하면 세 노드 모두 렌더링과 일치. loopback 수신, backend 주소·포트, 7d timeout·keepalive·장애 판정 설정 유지 |
+| 슬롯 동기화 | 세 노드 서비스 unit의 유효 설정과 helper SHA256이 저장소와 일치. Primary의 synchronized_standby_slots는 home_node_201,home_node_203이고 Standby는 빈 값. 역할에 따라 달라지는 이 값은 고정하지 않음 |
+| 앱 DB | 이전 조회 이후 ads·metaverse DB가 추가되어 이번에는 postgres·ads·metaverse가 존재. 조회 시 논리 슬롯은 없고 물리 슬롯만 존재. 앱 DB·계정·테이블·publication 생성 및 데이터 복사는 이번 인프라 변경에 포함하지 않음 |
+| 로컬 검증 | 홈서버 postgresql.yml 문법 검사 통과. 실제 홈서버 변수를 사용하는 colocated 계약 검사에서 pg-alpha/bravo/charlie 각각 ok=48, changed=0, failed=0. 실제 인벤토리의 세 노드 렌더링 대조도 통과 |
+
+검증은 수정된 인벤토리의 로컬 렌더링과 실제 조회값 대조다. 운영 Ansible 재적용, 장애 전환, 부하 시험, 앱 SQL·CDC 전달 검증을 했다는 뜻은 아니다. 기존 bootstrap.dcs 파일에는 과거 100이 남아 있지만, 이미 생성된 클러스터의 현재 정책은 DCS에서 확인했다. 새 렌더링은 현재 정책인 200을 사용한다.

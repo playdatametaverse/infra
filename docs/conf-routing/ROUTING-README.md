@@ -13,7 +13,8 @@ Windows SSH·방화벽·WSL 설치 코드, Kafka·PostgreSQL Ansible과 AWS 인�
 | `srcs/set-up/windows-wsl/` | [Windows WSL](set-up/windows-wsl/README.md) | `docs/conf-routing/set-up/windows-wsl/files/` | 16 |
 | `srcs/set-up/windows-portproxy/` | [Windows 포트 프록시](set-up/windows-portproxy/README.md) | `docs/conf-routing/set-up/windows-portproxy/files/` | 4 |
 | `srcs/aws/` | [AWS 인프라](aws/README.md) | `docs/conf-routing/aws/files/` | 109 |
-| **합계** | | | **254** |
+| `srcs/set-up/aws/` | [독립 PostgreSQL](set-up/aws/README.md) | `docs/conf-routing/set-up/aws/files/` | 82 |
+| **합계** | | | **336** |
 
 예: `srcs/ansible/roles/java/tasks/main.yml`의 대응 문서는 [main.yml.md](ansibel/kafka/files/roles/java/tasks/main.yml.md)다. `srcs/set-up/windows-wsl/set-up.ps1`은 [set-up.ps1.md](set-up/windows-wsl/files/set-up.ps1.md)에 대응한다.
 
@@ -174,3 +175,7 @@ PowerShell 구조는 sync-powershell 분석기로 조사하고 이 문서의 명
 자동 대조는 명시한 파일·함수·입력값 이름의 존재를 확인한다. 기본값과 역할·호출 흐름 설명은 분석 결과 및 관련 소스를 함께 확인한 내용이며, 자동 대조만으로 의미나 실제 원격 성공이 증명되지는 않는다. #Requires는 선언된 조건만 나타내며 코드 내부의 관리자 권한 검사 등 실행 조건 전체를 대신하지 않는다.
 
 AWS 가져오기(2026-11-07)는 Git 브랜치 `infra;#3`, HEAD `3f9214846f6102ad9d556c700a50a77346ada98a`의 깨끗한 작업 디렉터리에서 시작했다. AWS 묶음의 출처·해시·검증 범위는 [가져오기 검증](../aws/import-validation.md)에 별도 기록한다.
+
+## 독립 PostgreSQL 추가 구축
+
+`srcs/set-up/aws/`는 기존 platform 위에 계정 1 DB 2대·계정 2 DB 1대와 DB 서브넷을 추가하는 독립 Terraform·Ansible 실행 폴더다. [실행 안내](../../srcs/set-up/aws/README.md)와 [82개 파일별 라우팅](set-up/aws/README.md)을 따른다. 홈서버에서 대조한 역할을 복사하며, 기존 VPC·배스천을 재사용하고 데이터 이전·Tailscale 연결은 포함하지 않는다.

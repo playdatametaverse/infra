@@ -1,0 +1,92 @@
+# 독립 AWS PostgreSQL 라우팅
+
+소스는 `srcs/set-up/aws/`, 문서는 `docs/conf-routing/set-up/aws/files/<상대경로>.md`에 원래 확장자를 유지한다. 로컬 입력·캐시·검증 산출물을 제외한 82개 파일이 1:1 대응한다.
+
+[실행 안내](../../../../srcs/set-up/aws/README.md) · [검증](../../../../srcs/set-up/aws/validation.md)
+
+Terraform → 기존 platform state 조회 → DB 전용 서브넷/EC2/EBS/SG → 인벤토리 출력 → Ansible prepare → 복사한 PostgreSQL 구축/검증 순서다. 기존 VPC·피어링·배스천은 재사용하며 홈서버 연결은 후속이다.
+
+| 소스 | 파일별 설명 |
+| --- | --- |
+| `.gitattributes` | [문서](files/.gitattributes.md) |
+| `.gitignore` | [문서](files/.gitignore.md) |
+| `import-manifest.json` | [문서](files/import-manifest.json.md) |
+| `README.md` | [문서](files/README.md.md) |
+| `run-ansible.sh` | [문서](files/run-ansible.sh.md) |
+| `run-terraform.sh` | [문서](files/run-terraform.sh.md) |
+| `validation.md` | [문서](files/validation.md.md) |
+| `ansible/ansible.cfg` | [문서](files/ansible/ansible.cfg.md) |
+| `ansible/prepare.yml` | [문서](files/ansible/prepare.yml.md) |
+| `ansible/requirements.txt` | [문서](files/ansible/requirements.txt.md) |
+| `ansible/site.yml` | [문서](files/ansible/site.yml.md) |
+| `ansible/verify.yml` | [문서](files/ansible/verify.yml.md) |
+| `ansible/inventory/hosts.example.yml` | [문서](files/ansible/inventory/hosts.example.yml.md) |
+| `ansible/inventory/secrets.example.yml` | [문서](files/ansible/inventory/secrets.example.yml.md) |
+| `ansible/inventory/group_vars/all.yml` | [문서](files/ansible/inventory/group_vars/all.yml.md) |
+| `ansible/inventory/group_vars/postgresql_stack.yml` | [문서](files/ansible/inventory/group_vars/postgresql_stack.yml.md) |
+| `ansible/playbooks/postgresql-preflight.yml` | [문서](files/ansible/playbooks/postgresql-preflight.yml.md) |
+| `ansible/playbooks/postgresql.yml` | [문서](files/ansible/playbooks/postgresql.yml.md) |
+| `ansible/playbooks/verify-postgresql.yml` | [문서](files/ansible/playbooks/verify-postgresql.yml.md) |
+| `ansible/roles/data_volume/tasks/main.yml` | [문서](files/ansible/roles/data_volume/tasks/main.yml.md) |
+| `ansible/roles/download_proxy/tasks/main.yml` | [문서](files/ansible/roles/download_proxy/tasks/main.yml.md) |
+| `ansible/roles/download_proxy/templates/squid.conf.j2` | [문서](files/ansible/roles/download_proxy/templates/squid.conf.j2.md) |
+| `ansible/roles/etcd/defaults/main.yml` | [문서](files/ansible/roles/etcd/defaults/main.yml.md) |
+| `ansible/roles/etcd/tasks/apply.yml` | [문서](files/ansible/roles/etcd/tasks/apply.yml.md) |
+| `ansible/roles/etcd/tasks/configure.yml` | [문서](files/ansible/roles/etcd/tasks/configure.yml.md) |
+| `ansible/roles/etcd/tasks/health.yml` | [문서](files/ansible/roles/etcd/tasks/health.yml.md) |
+| `ansible/roles/etcd/tasks/inspect.yml` | [문서](files/ansible/roles/etcd/tasks/inspect.yml.md) |
+| `ansible/roles/etcd/tasks/install.yml` | [문서](files/ansible/roles/etcd/tasks/install.yml.md) |
+| `ansible/roles/etcd/tasks/main.yml` | [문서](files/ansible/roles/etcd/tasks/main.yml.md) |
+| `ansible/roles/etcd/tasks/prepare.yml` | [문서](files/ansible/roles/etcd/tasks/prepare.yml.md) |
+| `ansible/roles/etcd/tasks/record.yml` | [문서](files/ansible/roles/etcd/tasks/record.yml.md) |
+| `ansible/roles/etcd/tasks/start.yml` | [문서](files/ansible/roles/etcd/tasks/start.yml.md) |
+| `ansible/roles/etcd/tasks/validate.yml` | [문서](files/ansible/roles/etcd/tasks/validate.yml.md) |
+| `ansible/roles/etcd/tasks/verify.yml` | [문서](files/ansible/roles/etcd/tasks/verify.yml.md) |
+| `ansible/roles/etcd/templates/etcd.service.j2` | [문서](files/ansible/roles/etcd/templates/etcd.service.j2.md) |
+| `ansible/roles/etcd/templates/etcd.yml.j2` | [문서](files/ansible/roles/etcd/templates/etcd.yml.j2.md) |
+| `ansible/roles/haproxy/defaults/main.yml` | [문서](files/ansible/roles/haproxy/defaults/main.yml.md) |
+| `ansible/roles/haproxy/tasks/configure.yml` | [문서](files/ansible/roles/haproxy/tasks/configure.yml.md) |
+| `ansible/roles/haproxy/tasks/inspect.yml` | [문서](files/ansible/roles/haproxy/tasks/inspect.yml.md) |
+| `ansible/roles/haproxy/tasks/install.yml` | [문서](files/ansible/roles/haproxy/tasks/install.yml.md) |
+| `ansible/roles/haproxy/tasks/main.yml` | [문서](files/ansible/roles/haproxy/tasks/main.yml.md) |
+| `ansible/roles/haproxy/tasks/service.yml` | [문서](files/ansible/roles/haproxy/tasks/service.yml.md) |
+| `ansible/roles/haproxy/tasks/validate.yml` | [문서](files/ansible/roles/haproxy/tasks/validate.yml.md) |
+| `ansible/roles/haproxy/tasks/verify.yml` | [문서](files/ansible/roles/haproxy/tasks/verify.yml.md) |
+| `ansible/roles/haproxy/templates/haproxy.cfg.j2` | [문서](files/ansible/roles/haproxy/templates/haproxy.cfg.j2.md) |
+| `ansible/roles/haproxy/templates/haproxy.service.j2` | [문서](files/ansible/roles/haproxy/templates/haproxy.service.j2.md) |
+| `ansible/roles/patroni/defaults/main.yml` | [문서](files/ansible/roles/patroni/defaults/main.yml.md) |
+| `ansible/roles/patroni/files/requirements.txt` | [문서](files/ansible/roles/patroni/files/requirements.txt.md) |
+| `ansible/roles/patroni/files/standby-slots-sync` | [문서](files/ansible/roles/patroni/files/standby-slots-sync.md) |
+| `ansible/roles/patroni/tasks/apply.yml` | [문서](files/ansible/roles/patroni/tasks/apply.yml.md) |
+| `ansible/roles/patroni/tasks/configure.yml` | [문서](files/ansible/roles/patroni/tasks/configure.yml.md) |
+| `ansible/roles/patroni/tasks/dcs-check.yml` | [문서](files/ansible/roles/patroni/tasks/dcs-check.yml.md) |
+| `ansible/roles/patroni/tasks/dynamic.yml` | [문서](files/ansible/roles/patroni/tasks/dynamic.yml.md) |
+| `ansible/roles/patroni/tasks/health.yml` | [문서](files/ansible/roles/patroni/tasks/health.yml.md) |
+| `ansible/roles/patroni/tasks/inspect.yml` | [문서](files/ansible/roles/patroni/tasks/inspect.yml.md) |
+| `ansible/roles/patroni/tasks/install.yml` | [문서](files/ansible/roles/patroni/tasks/install.yml.md) |
+| `ansible/roles/patroni/tasks/prepare.yml` | [문서](files/ansible/roles/patroni/tasks/prepare.yml.md) |
+| `ansible/roles/patroni/tasks/record.yml` | [문서](files/ansible/roles/patroni/tasks/record.yml.md) |
+| `ansible/roles/patroni/tasks/service.yml` | [문서](files/ansible/roles/patroni/tasks/service.yml.md) |
+| `ansible/roles/patroni/tasks/validate.yml` | [문서](files/ansible/roles/patroni/tasks/validate.yml.md) |
+| `ansible/roles/patroni/tasks/verify.yml` | [문서](files/ansible/roles/patroni/tasks/verify.yml.md) |
+| `ansible/roles/patroni/templates/patroni.service.j2` | [문서](files/ansible/roles/patroni/templates/patroni.service.j2.md) |
+| `ansible/roles/patroni/templates/patroni.yml.j2` | [문서](files/ansible/roles/patroni/templates/patroni.yml.j2.md) |
+| `ansible/roles/patroni/templates/pg-slotsync.j2` | [문서](files/ansible/roles/patroni/templates/pg-slotsync.j2.md) |
+| `ansible/roles/patroni/templates/pg-slotsync.service.j2` | [문서](files/ansible/roles/patroni/templates/pg-slotsync.service.j2.md) |
+| `ansible/roles/patroni/templates/slotsync.env.j2` | [문서](files/ansible/roles/patroni/templates/slotsync.env.j2.md) |
+| `ansible/roles/postgresql/defaults/main.yml` | [문서](files/ansible/roles/postgresql/defaults/main.yml.md) |
+| `ansible/roles/postgresql/tasks/inspect.yml` | [문서](files/ansible/roles/postgresql/tasks/inspect.yml.md) |
+| `ansible/roles/postgresql/tasks/install.yml` | [문서](files/ansible/roles/postgresql/tasks/install.yml.md) |
+| `ansible/roles/postgresql/tasks/main.yml` | [문서](files/ansible/roles/postgresql/tasks/main.yml.md) |
+| `ansible/roles/postgresql/tasks/validate.yml` | [문서](files/ansible/roles/postgresql/tasks/validate.yml.md) |
+| `ansible/tests/contracts.yml` | [문서](files/ansible/tests/contracts.yml.md) |
+| `terraform/.terraform.lock.hcl` | [문서](files/terraform/.terraform.lock.hcl.md) |
+| `terraform/backend.hcl.example` | [문서](files/terraform/backend.hcl.example.md) |
+| `terraform/main.tf` | [문서](files/terraform/main.tf.md) |
+| `terraform/outputs.tf` | [문서](files/terraform/outputs.tf.md) |
+| `terraform/terraform.tfvars.example` | [문서](files/terraform/terraform.tfvars.example.md) |
+| `terraform/variables.tf` | [문서](files/terraform/variables.tf.md) |
+| `terraform/modules/compute/main.tf` | [문서](files/terraform/modules/compute/main.tf.md) |
+| `terraform/modules/compute/versions.tf` | [문서](files/terraform/modules/compute/versions.tf.md) |
+| `terraform/modules/db-account/main.tf` | [문서](files/terraform/modules/db-account/main.tf.md) |
+| `terraform/tests/standalone.tftest.hcl` | [문서](files/terraform/tests/standalone.tftest.hcl.md) |

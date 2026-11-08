@@ -1,0 +1,398 @@
+{
+  "source_commit": "d0f8034f1dc82769b34f287011bc066850a87868",
+  "home_profile_basis": "2026-11-08 live .201/.202/.203 inspection and staged max_connections=200 correction",
+  "files": [
+    {
+      "source": "srcs/ansible/roles/postgresql/defaults/main.yml",
+      "destination": "ansible/roles/postgresql/defaults/main.yml",
+      "source_sha256": "2411577c4918040be61c45eb0d1e9bf90d5c8473b56a79b4ce04bfe0183cd99a",
+      "copied_sha256": "2411577c4918040be61c45eb0d1e9bf90d5c8473b56a79b4ce04bfe0183cd99a",
+      "adaptation": "unchanged"
+    },
+    {
+      "source": "srcs/ansible/roles/postgresql/tasks/inspect.yml",
+      "destination": "ansible/roles/postgresql/tasks/inspect.yml",
+      "source_sha256": "8737b9e108a0892369a3f4b07e5124d060fec282485de4806615e1f18755f998",
+      "copied_sha256": "8737b9e108a0892369a3f4b07e5124d060fec282485de4806615e1f18755f998",
+      "adaptation": "unchanged"
+    },
+    {
+      "source": "srcs/ansible/roles/postgresql/tasks/install.yml",
+      "destination": "ansible/roles/postgresql/tasks/install.yml",
+      "source_sha256": "7e279a87b669b46906b1b874e537134f37799a2c44f836d284cf24460c8217e9",
+      "copied_sha256": "7e279a87b669b46906b1b874e537134f37799a2c44f836d284cf24460c8217e9",
+      "adaptation": "unchanged"
+    },
+    {
+      "source": "srcs/ansible/roles/postgresql/tasks/main.yml",
+      "destination": "ansible/roles/postgresql/tasks/main.yml",
+      "source_sha256": "77f92efe4e65aba59f2ed00c0734319ce4cbab403d892e5e6b0427d0d1b1987b",
+      "copied_sha256": "77f92efe4e65aba59f2ed00c0734319ce4cbab403d892e5e6b0427d0d1b1987b",
+      "adaptation": "unchanged"
+    },
+    {
+      "source": "srcs/ansible/roles/postgresql/tasks/validate.yml",
+      "destination": "ansible/roles/postgresql/tasks/validate.yml",
+      "source_sha256": "4bb23b873438ca9f6f7c9a7ec33c16bbed84df457e840c3802e05e204887e44b",
+      "copied_sha256": "4bb23b873438ca9f6f7c9a7ec33c16bbed84df457e840c3802e05e204887e44b",
+      "adaptation": "unchanged"
+    },
+    {
+      "source": "srcs/ansible/roles/patroni/defaults/main.yml",
+      "destination": "ansible/roles/patroni/defaults/main.yml",
+      "source_sha256": "d7e98f966812301feed48fa601c6c577d2888dcc11ee038a66fa029ed09ed1b1",
+      "copied_sha256": "d7e98f966812301feed48fa601c6c577d2888dcc11ee038a66fa029ed09ed1b1",
+      "adaptation": "unchanged"
+    },
+    {
+      "source": "srcs/ansible/roles/patroni/files/requirements.txt",
+      "destination": "ansible/roles/patroni/files/requirements.txt",
+      "source_sha256": "96168730b4775f29a32900f1dd3ba154b02c7f8aa8d241a2786aaa4ddb6694cc",
+      "copied_sha256": "96168730b4775f29a32900f1dd3ba154b02c7f8aa8d241a2786aaa4ddb6694cc",
+      "adaptation": "unchanged"
+    },
+    {
+      "source": "srcs/ansible/roles/patroni/files/standby-slots-sync",
+      "destination": "ansible/roles/patroni/files/standby-slots-sync",
+      "source_sha256": "70195e14a8fa21dc4d0d1fdd3fe84fde44bf4d3b05dd0aac3d10ae11ae8531da",
+      "copied_sha256": "70195e14a8fa21dc4d0d1fdd3fe84fde44bf4d3b05dd0aac3d10ae11ae8531da",
+      "adaptation": "unchanged"
+    },
+    {
+      "source": "srcs/ansible/roles/patroni/tasks/apply.yml",
+      "destination": "ansible/roles/patroni/tasks/apply.yml",
+      "source_sha256": "70be1b4d270e8ceea3467c70c35a212c3e773f9b437abc574fc1b6449598958d",
+      "copied_sha256": "70be1b4d270e8ceea3467c70c35a212c3e773f9b437abc574fc1b6449598958d",
+      "adaptation": "unchanged"
+    },
+    {
+      "source": "srcs/ansible/roles/patroni/tasks/configure.yml",
+      "destination": "ansible/roles/patroni/tasks/configure.yml",
+      "source_sha256": "9d2c50162cc847b29eb4934df4152509d5a6745ae200e2db49ad17ece924576a",
+      "copied_sha256": "9d2c50162cc847b29eb4934df4152509d5a6745ae200e2db49ad17ece924576a",
+      "adaptation": "unchanged"
+    },
+    {
+      "source": "srcs/ansible/roles/patroni/tasks/dcs-check.yml",
+      "destination": "ansible/roles/patroni/tasks/dcs-check.yml",
+      "source_sha256": "81c220cf741301fe3733a2d1e9bd87a40cbac1e51380e2b3876b8e79b497a40e",
+      "copied_sha256": "81c220cf741301fe3733a2d1e9bd87a40cbac1e51380e2b3876b8e79b497a40e",
+      "adaptation": "unchanged"
+    },
+    {
+      "source": "srcs/ansible/roles/patroni/tasks/dynamic.yml",
+      "destination": "ansible/roles/patroni/tasks/dynamic.yml",
+      "source_sha256": "52532613944167ab1dbd342edde0f00b9bbcb0b7177b011f4943173ab809feee",
+      "copied_sha256": "52532613944167ab1dbd342edde0f00b9bbcb0b7177b011f4943173ab809feee",
+      "adaptation": "unchanged"
+    },
+    {
+      "source": "srcs/ansible/roles/patroni/tasks/health.yml",
+      "destination": "ansible/roles/patroni/tasks/health.yml",
+      "source_sha256": "dcd740d194d4346414cdec58d6523876e34361eca977b62004acd762d2d69865",
+      "copied_sha256": "dcd740d194d4346414cdec58d6523876e34361eca977b62004acd762d2d69865",
+      "adaptation": "unchanged"
+    },
+    {
+      "source": "srcs/ansible/roles/patroni/tasks/inspect.yml",
+      "destination": "ansible/roles/patroni/tasks/inspect.yml",
+      "source_sha256": "0956a1098a69bb6545ac30ae5d743695c073382baeb308fc8a49ef49273e8e6f",
+      "copied_sha256": "0956a1098a69bb6545ac30ae5d743695c073382baeb308fc8a49ef49273e8e6f",
+      "adaptation": "unchanged"
+    },
+    {
+      "source": "srcs/ansible/roles/patroni/tasks/install.yml",
+      "destination": "ansible/roles/patroni/tasks/install.yml",
+      "source_sha256": "8a26a573e13b4643b44f2e4dde7b459d23c75db86e77d7a9ea20b0de66a77ca6",
+      "copied_sha256": "be1c320569a38146bf23e304e21a03d01f576204e33729b7ae1b71990a4c7a1f",
+      "adaptation": "Store managed requirements outside the package prefix; validate pins and known legacy hash before one-time migration; verify file hash before ready record."
+    },
+    {
+      "source": "srcs/ansible/roles/patroni/tasks/prepare.yml",
+      "destination": "ansible/roles/patroni/tasks/prepare.yml",
+      "source_sha256": "888c23225fccaccfafad8d859e71d2474be521b7b2e9edec062fa5fead677107",
+      "copied_sha256": "888c23225fccaccfafad8d859e71d2474be521b7b2e9edec062fa5fead677107",
+      "adaptation": "unchanged"
+    },
+    {
+      "source": "srcs/ansible/roles/patroni/tasks/record.yml",
+      "destination": "ansible/roles/patroni/tasks/record.yml",
+      "source_sha256": "cc25b292cde56ffb1529fd7e3d5d87aad1d20f06e63bfaa41b8d5ea1b2946245",
+      "copied_sha256": "cc25b292cde56ffb1529fd7e3d5d87aad1d20f06e63bfaa41b8d5ea1b2946245",
+      "adaptation": "unchanged"
+    },
+    {
+      "source": "srcs/ansible/roles/patroni/tasks/service.yml",
+      "destination": "ansible/roles/patroni/tasks/service.yml",
+      "source_sha256": "1d66046e9ef708b53d0526c429837e3b9f9938029dfe8fcddc309a6fea6284d8",
+      "copied_sha256": "1d66046e9ef708b53d0526c429837e3b9f9938029dfe8fcddc309a6fea6284d8",
+      "adaptation": "unchanged"
+    },
+    {
+      "source": "srcs/ansible/roles/patroni/tasks/validate.yml",
+      "destination": "ansible/roles/patroni/tasks/validate.yml",
+      "source_sha256": "8ca6d66a04248b9a85f1b09acdf7849cd6a9e93b2ee9aeb451a9b825563155b6",
+      "copied_sha256": "8ca6d66a04248b9a85f1b09acdf7849cd6a9e93b2ee9aeb451a9b825563155b6",
+      "adaptation": "unchanged"
+    },
+    {
+      "source": "srcs/ansible/roles/patroni/tasks/verify.yml",
+      "destination": "ansible/roles/patroni/tasks/verify.yml",
+      "source_sha256": "fff05e1babad56f49dd205d151dfe8d13ae21ef0c0785e8acf49cd60637b3dfb",
+      "copied_sha256": "fff05e1babad56f49dd205d151dfe8d13ae21ef0c0785e8acf49cd60637b3dfb",
+      "adaptation": "unchanged"
+    },
+    {
+      "source": "srcs/ansible/roles/patroni/templates/patroni.service.j2",
+      "destination": "ansible/roles/patroni/templates/patroni.service.j2",
+      "source_sha256": "3822135ba4200564fa41eb8e7219be69b1d5ede3f23df9c5f98f4278c383a212",
+      "copied_sha256": "3822135ba4200564fa41eb8e7219be69b1d5ede3f23df9c5f98f4278c383a212",
+      "adaptation": "unchanged"
+    },
+    {
+      "source": "srcs/ansible/roles/patroni/templates/patroni.yml.j2",
+      "destination": "ansible/roles/patroni/templates/patroni.yml.j2",
+      "source_sha256": "1f4aeabff0855aa4392cd8077a0559c338218dea6a094c8c81207ca71eaf5486",
+      "copied_sha256": "1f4aeabff0855aa4392cd8077a0559c338218dea6a094c8c81207ca71eaf5486",
+      "adaptation": "unchanged"
+    },
+    {
+      "source": "srcs/ansible/roles/patroni/templates/pg-slotsync.j2",
+      "destination": "ansible/roles/patroni/templates/pg-slotsync.j2",
+      "source_sha256": "c65e50727a19ed0aac590564aa543780f8f371102027a0c7d01f0edb462f5d2f",
+      "copied_sha256": "c65e50727a19ed0aac590564aa543780f8f371102027a0c7d01f0edb462f5d2f",
+      "adaptation": "unchanged"
+    },
+    {
+      "source": "srcs/ansible/roles/patroni/templates/pg-slotsync.service.j2",
+      "destination": "ansible/roles/patroni/templates/pg-slotsync.service.j2",
+      "source_sha256": "1392ebf701fed637c2d33e57f79c24752fcf5e3078cbe8be6a822b60adb79654",
+      "copied_sha256": "1392ebf701fed637c2d33e57f79c24752fcf5e3078cbe8be6a822b60adb79654",
+      "adaptation": "unchanged"
+    },
+    {
+      "source": "srcs/ansible/roles/patroni/templates/slotsync.env.j2",
+      "destination": "ansible/roles/patroni/templates/slotsync.env.j2",
+      "source_sha256": "bb72b3735f9550cc3396c5b93b47bed353a4da8a2b7f6ccb030b71f770c67fd3",
+      "copied_sha256": "bb72b3735f9550cc3396c5b93b47bed353a4da8a2b7f6ccb030b71f770c67fd3",
+      "adaptation": "unchanged"
+    },
+    {
+      "source": "srcs/ansible/roles/etcd/defaults/main.yml",
+      "destination": "ansible/roles/etcd/defaults/main.yml",
+      "source_sha256": "7d98cdb35ea577290696cade357f45c7c01fe8b425f2f16939e0e1b68e7eb809",
+      "copied_sha256": "7d98cdb35ea577290696cade357f45c7c01fe8b425f2f16939e0e1b68e7eb809",
+      "adaptation": "unchanged"
+    },
+    {
+      "source": "srcs/ansible/roles/etcd/tasks/apply.yml",
+      "destination": "ansible/roles/etcd/tasks/apply.yml",
+      "source_sha256": "898d34f59e450d38a8603f38e876526abe55030b34aa466c92b42c55732838d9",
+      "copied_sha256": "898d34f59e450d38a8603f38e876526abe55030b34aa466c92b42c55732838d9",
+      "adaptation": "unchanged"
+    },
+    {
+      "source": "srcs/ansible/roles/etcd/tasks/configure.yml",
+      "destination": "ansible/roles/etcd/tasks/configure.yml",
+      "source_sha256": "c92ad9ffa55f1f54c00d1d7f3857c5fe9c6aea8665ac9252df8274ad35d1ee10",
+      "copied_sha256": "c92ad9ffa55f1f54c00d1d7f3857c5fe9c6aea8665ac9252df8274ad35d1ee10",
+      "adaptation": "unchanged"
+    },
+    {
+      "source": "srcs/ansible/roles/etcd/tasks/health.yml",
+      "destination": "ansible/roles/etcd/tasks/health.yml",
+      "source_sha256": "cb701117650c7bbfcf267135168d969e2b91395e3a3aa85a9abb9ce3e6865c97",
+      "copied_sha256": "cb701117650c7bbfcf267135168d969e2b91395e3a3aa85a9abb9ce3e6865c97",
+      "adaptation": "unchanged"
+    },
+    {
+      "source": "srcs/ansible/roles/etcd/tasks/inspect.yml",
+      "destination": "ansible/roles/etcd/tasks/inspect.yml",
+      "source_sha256": "d2fa9c30bc37076ac9e074c213cddccad1b525f8d523e9f8c8f025e11528f755",
+      "copied_sha256": "d2fa9c30bc37076ac9e074c213cddccad1b525f8d523e9f8c8f025e11528f755",
+      "adaptation": "unchanged"
+    },
+    {
+      "source": "srcs/ansible/roles/etcd/tasks/install.yml",
+      "destination": "ansible/roles/etcd/tasks/install.yml",
+      "source_sha256": "aa8060d6c39a78d0947b78d684cffba4cb7558ec533ba9f14a72fcc71832dae0",
+      "copied_sha256": "aa8060d6c39a78d0947b78d684cffba4cb7558ec533ba9f14a72fcc71832dae0",
+      "adaptation": "unchanged"
+    },
+    {
+      "source": "srcs/ansible/roles/etcd/tasks/main.yml",
+      "destination": "ansible/roles/etcd/tasks/main.yml",
+      "source_sha256": "8bd9760ada532f482d4f178d341d73eb13d9897e9b70a1240853af5a27ff9636",
+      "copied_sha256": "8bd9760ada532f482d4f178d341d73eb13d9897e9b70a1240853af5a27ff9636",
+      "adaptation": "unchanged"
+    },
+    {
+      "source": "srcs/ansible/roles/etcd/tasks/prepare.yml",
+      "destination": "ansible/roles/etcd/tasks/prepare.yml",
+      "source_sha256": "0aa3f4fe2b88aafdb2751710c334bef216649737e97e5af7372654b1951d694b",
+      "copied_sha256": "0aa3f4fe2b88aafdb2751710c334bef216649737e97e5af7372654b1951d694b",
+      "adaptation": "unchanged"
+    },
+    {
+      "source": "srcs/ansible/roles/etcd/tasks/record.yml",
+      "destination": "ansible/roles/etcd/tasks/record.yml",
+      "source_sha256": "cf9f9f5508b2d2f24adaed693811e4eaadc53cdacb1e47a46b0e7a6d0aadb0d4",
+      "copied_sha256": "cf9f9f5508b2d2f24adaed693811e4eaadc53cdacb1e47a46b0e7a6d0aadb0d4",
+      "adaptation": "unchanged"
+    },
+    {
+      "source": "srcs/ansible/roles/etcd/tasks/start.yml",
+      "destination": "ansible/roles/etcd/tasks/start.yml",
+      "source_sha256": "1dc951fd61dc25cd3ad6bb74bba5d385f7b885260524f0859ca602af2f64d85e",
+      "copied_sha256": "1dc951fd61dc25cd3ad6bb74bba5d385f7b885260524f0859ca602af2f64d85e",
+      "adaptation": "unchanged"
+    },
+    {
+      "source": "srcs/ansible/roles/etcd/tasks/validate.yml",
+      "destination": "ansible/roles/etcd/tasks/validate.yml",
+      "source_sha256": "296af9422fde6bed294d138cbe2e6bcc725f332fb5affc6c04a9f98a9fde6db1",
+      "copied_sha256": "296af9422fde6bed294d138cbe2e6bcc725f332fb5affc6c04a9f98a9fde6db1",
+      "adaptation": "unchanged"
+    },
+    {
+      "source": "srcs/ansible/roles/etcd/tasks/verify.yml",
+      "destination": "ansible/roles/etcd/tasks/verify.yml",
+      "source_sha256": "481b45fbc186fdc9f361e745efc79c17bb6315e30e4375467984183d559f8447",
+      "copied_sha256": "481b45fbc186fdc9f361e745efc79c17bb6315e30e4375467984183d559f8447",
+      "adaptation": "unchanged"
+    },
+    {
+      "source": "srcs/ansible/roles/etcd/templates/etcd.service.j2",
+      "destination": "ansible/roles/etcd/templates/etcd.service.j2",
+      "source_sha256": "5c4a6909c70795bfb4502fa1b12fa120cd94f8e9ec4ed35af18d36dd400b9364",
+      "copied_sha256": "5c4a6909c70795bfb4502fa1b12fa120cd94f8e9ec4ed35af18d36dd400b9364",
+      "adaptation": "unchanged"
+    },
+    {
+      "source": "srcs/ansible/roles/etcd/templates/etcd.yml.j2",
+      "destination": "ansible/roles/etcd/templates/etcd.yml.j2",
+      "source_sha256": "c65abe769e99e04be372fdec43e2cfbe891f5c5b64ed716dc3e7dd77ce7d8115",
+      "copied_sha256": "c65abe769e99e04be372fdec43e2cfbe891f5c5b64ed716dc3e7dd77ce7d8115",
+      "adaptation": "unchanged"
+    },
+    {
+      "source": "srcs/ansible/roles/haproxy/defaults/main.yml",
+      "destination": "ansible/roles/haproxy/defaults/main.yml",
+      "source_sha256": "122630e13b4fe2bb1071666ce2d87c877a2691ca3ca6411774e9786af162e024",
+      "copied_sha256": "122630e13b4fe2bb1071666ce2d87c877a2691ca3ca6411774e9786af162e024",
+      "adaptation": "unchanged"
+    },
+    {
+      "source": "srcs/ansible/roles/haproxy/tasks/configure.yml",
+      "destination": "ansible/roles/haproxy/tasks/configure.yml",
+      "source_sha256": "8c0c0de8e45c38d6b0b4ea4c7399a8fa9a14a314d20760466a3d976b8ea6b2b6",
+      "copied_sha256": "8c0c0de8e45c38d6b0b4ea4c7399a8fa9a14a314d20760466a3d976b8ea6b2b6",
+      "adaptation": "unchanged"
+    },
+    {
+      "source": "srcs/ansible/roles/haproxy/tasks/inspect.yml",
+      "destination": "ansible/roles/haproxy/tasks/inspect.yml",
+      "source_sha256": "edd299d35edc40d0b3c01ce7360e6881dec233504dc649c462d0e264406908e1",
+      "copied_sha256": "edd299d35edc40d0b3c01ce7360e6881dec233504dc649c462d0e264406908e1",
+      "adaptation": "unchanged"
+    },
+    {
+      "source": "srcs/ansible/roles/haproxy/tasks/install.yml",
+      "destination": "ansible/roles/haproxy/tasks/install.yml",
+      "source_sha256": "ab823b57cd13a83635fdce130ff2db6e46b7daf0f807129888fb23ff33b4cf72",
+      "copied_sha256": "ab823b57cd13a83635fdce130ff2db6e46b7daf0f807129888fb23ff33b4cf72",
+      "adaptation": "unchanged"
+    },
+    {
+      "source": "srcs/ansible/roles/haproxy/tasks/main.yml",
+      "destination": "ansible/roles/haproxy/tasks/main.yml",
+      "source_sha256": "76a89f43b893928090b80242296126243acbdf242a5017aada0735718aeeb7c1",
+      "copied_sha256": "76a89f43b893928090b80242296126243acbdf242a5017aada0735718aeeb7c1",
+      "adaptation": "unchanged"
+    },
+    {
+      "source": "srcs/ansible/roles/haproxy/tasks/service.yml",
+      "destination": "ansible/roles/haproxy/tasks/service.yml",
+      "source_sha256": "7f1a137f15642b6a78e3df4329dd07e92033915c7908f26d6049e652979e3b04",
+      "copied_sha256": "7f1a137f15642b6a78e3df4329dd07e92033915c7908f26d6049e652979e3b04",
+      "adaptation": "unchanged"
+    },
+    {
+      "source": "srcs/ansible/roles/haproxy/tasks/validate.yml",
+      "destination": "ansible/roles/haproxy/tasks/validate.yml",
+      "source_sha256": "ca709a5886e1a24f3da5dd607551bc93cb7222571463459a696e61e0c7e2422c",
+      "copied_sha256": "ca709a5886e1a24f3da5dd607551bc93cb7222571463459a696e61e0c7e2422c",
+      "adaptation": "unchanged"
+    },
+    {
+      "source": "srcs/ansible/roles/haproxy/tasks/verify.yml",
+      "destination": "ansible/roles/haproxy/tasks/verify.yml",
+      "source_sha256": "630aab8755b3d9c118cd1e41774e40f64570de34a4a4f4be5fee0db2fd2e9386",
+      "copied_sha256": "630aab8755b3d9c118cd1e41774e40f64570de34a4a4f4be5fee0db2fd2e9386",
+      "adaptation": "unchanged"
+    },
+    {
+      "source": "srcs/ansible/roles/haproxy/templates/haproxy.cfg.j2",
+      "destination": "ansible/roles/haproxy/templates/haproxy.cfg.j2",
+      "source_sha256": "b4a1db9233e312635199fcbe6292d54e7b8b9dda3d05fc0e69bad5d6db7d4c73",
+      "copied_sha256": "b4a1db9233e312635199fcbe6292d54e7b8b9dda3d05fc0e69bad5d6db7d4c73",
+      "adaptation": "unchanged"
+    },
+    {
+      "source": "srcs/ansible/roles/haproxy/templates/haproxy.service.j2",
+      "destination": "ansible/roles/haproxy/templates/haproxy.service.j2",
+      "source_sha256": "8107bc9981bcd45e70dc1fac5b902ebb5a6d8ab4e9ec6ececb6411e64485ff98",
+      "copied_sha256": "8107bc9981bcd45e70dc1fac5b902ebb5a6d8ab4e9ec6ececb6411e64485ff98",
+      "adaptation": "unchanged"
+    },
+    {
+      "source": "srcs/ansible/playbooks/postgresql-preflight.yml",
+      "destination": "ansible/playbooks/postgresql-preflight.yml",
+      "source_sha256": "1037c0774ed022275dc48a44b081790622b43e5277022420fe88005d7a3d1e9e",
+      "copied_sha256": "d725b94c030398affdb75be59e04377b7670e07dfb5ecb96d11abf4085794489",
+      "adaptation": "Each play adds db_download_environment for private downloads; DB lifecycle unchanged."
+    },
+    {
+      "source": "srcs/ansible/playbooks/postgresql.yml",
+      "destination": "ansible/playbooks/postgresql.yml",
+      "source_sha256": "7df31abf4a31c46fda51b9fbd3939ec248ba70918d30e184785284ab7bcb3ce8",
+      "copied_sha256": "2376c98780b89981b9532757688a271d108e33721c2ba02e49251df2d870269e",
+      "adaptation": "Each play adds db_download_environment for private downloads; DB lifecycle unchanged."
+    },
+    {
+      "source": "srcs/ansible/playbooks/verify-postgresql.yml",
+      "destination": "ansible/playbooks/verify-postgresql.yml",
+      "source_sha256": "c13442c5eeba3e6234ee5ee05b88db0624eec90bc9058b403e3117b49744a499",
+      "copied_sha256": "cafcef7cae2b3fb6abd23e7d4c942be2b87a77c7717f10f50e8d58982d0fe7c0",
+      "adaptation": "Each play adds db_download_environment for private downloads; DB lifecycle unchanged."
+    },
+    {
+      "source": "srcs/aws/terraform/modules/compute/main.tf",
+      "destination": "terraform/modules/compute/main.tf",
+      "source_sha256": "f91454ccd9fab66ab6ef44331a2b3ce035077dfbbe2c22df7ef972c64176d7da",
+      "copied_sha256": "f91454ccd9fab66ab6ef44331a2b3ce035077dfbbe2c22df7ef972c64176d7da",
+      "adaptation": "unchanged"
+    },
+    {
+      "source": "srcs/aws/terraform/modules/compute/versions.tf",
+      "destination": "terraform/modules/compute/versions.tf",
+      "source_sha256": "785f29b354c3462d58273cbf2b53311ab5147f29871b007e21b4f95e8ac600c7",
+      "copied_sha256": "785f29b354c3462d58273cbf2b53311ab5147f29871b007e21b4f95e8ac600c7",
+      "adaptation": "unchanged"
+    },
+    {
+      "source": "srcs/ansible/requirements.txt",
+      "destination": "ansible/requirements.txt",
+      "source_sha256": "7e31e1b196aec407943d1b1fce6bf195d189038fb1325ff7566b96bcd3505fc4",
+      "copied_sha256": "7e31e1b196aec407943d1b1fce6bf195d189038fb1325ff7566b96bcd3505fc4",
+      "adaptation": "unchanged"
+    },
+    {
+      "source": "srcs/ansible/home-server/inventory/group_vars/postgresql_stack.yml",
+      "destination": "ansible/inventory/group_vars/postgresql_stack.yml",
+      "source_sha256": "3eb6250ec81a97ea04a55670c77b88a54c69527e02313acc1b1ae2cc1114427b",
+      "copied_sha256": "5f48f8216a9050cf14a82efc7804a41c6bd173a30fd209e2ff224e217d01c219",
+      "adaptation": "AWS cluster identity, direct ports, EBS data path, exact peer CIDRs and no samenet; observed home max_connections=200 and CDC policy retained"
+    }
+  ]
+}

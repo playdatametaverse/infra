@@ -8,6 +8,8 @@
 
 ## 계정과 사양
 
+**독립 PostgreSQL 추가 구축(2026-11-08):** 새 [srcs/set-up/aws](../../srcs/set-up/aws/README.md)는 기본 platform이 실행 중일 때 계정 1에 2대·계정 2에 1대를 추가한다. VPC·배스천·피어링은 재사용하고 DB 서브넷·EC2·EBS·SG 및 PostgreSQL Ansible을 별도로 실행한다. 계정 2에 3대를 두던 기존 optional 스택은 보존했지만 새 배치에는 사용하지 않는다. Tailscale·앱·Kafka 연결은 후속이다.
+
 **2026-11-08 후속 상태:** 사용자가 EC2·클러스터를 내렸다고 확인했으며, 위의 실제 클러스터 검증은 이전 배포 이력이다. 콘솔에서 만든 `metaverse-data-541308265856`와 설정 4개를 platform state에 import했고, 데이터 모듈 계획에서 버킷 재생성·삭제가 없음을 확인했다. Spark는 기존 코드를 유지하기 위해 OIDC 대신 수동 등록한 IAM 사용자 키를 Secret으로 전달하는 [AWS YAML](../../srcs/aws/spark/README.md)을 준비했다. 이미지 digest·Kafka 입력 정보는 미정이며 아직 실행하지 않았다.
 
 | 계정 | 역할 | 사양 | 디스크 |
