@@ -1,4 +1,26 @@
 ---
+- name: 환경별 슬롯 동기화와 추가 설정 입력 검사
+  ansible.builtin.assert:
+    that:
+      - patroni_slotsync_enabled is boolean
+      - patroni_slotsync_interval is integer and patroni_slotsync_interval > 0
+      - patroni_slotsync_allow is sequence and patroni_slotsync_allow is not string
+      - patroni_extra_pg_hba is sequence and patroni_extra_pg_hba is not string
+      - patroni_dynamic_config_overrides is mapping
+      - not patroni_slotsync_enabled or postgresql_major_version | int >= 17
+      - not patroni_slotsync_enabled or patroni_dynamic_config.postgresql.parameters.sync_replication_slots | default('off') == 'on'
+    fail_msg: 슬롯 동기화는 PostgreSQL 17 이상과 sync_replication_slots=on이 필요하다.
+
+- name: 슬롯 정리 허용 이름 검사
+  ansible.builtin.assert:
+    that: item is string and item is match('^[a-z0-9_]{1,63}$')
+  loop: "{{ patroni_slotsync_allow }}"
+
+- name: 추가 HBA 규칙의 한 줄 형식 검사
+  ansible.builtin.assert:
+    that: item is string and item is match('^(local|host|hostssl|hostnossl) [^\r\n]+$')
+  loop: "{{ patroni_extra_pg_hba }}"
+
 # 원격 연결 이전에도 실행되는 입력 검사다.
 - name: PostgreSQL 전체 구성 대상 확인
   ansible.builtin.assert:

@@ -2,7 +2,7 @@
 
 홈서버 Windows 10 + WSL2 Ubuntu 24.04에서 Kafka 4.3.1 동적 KRaft combined 3노드와 PostgreSQL·Patroni·etcd·HAProxy를 구성한다. PostgreSQL 구성은 AWS Ubuntu 24.04에서도 같은 공통 역할을 사용하며, 환경별 실행 파일과 인벤토리는 분리했다. 홈서버와 AWS는 독립된 PostgreSQL 클러스터다.
 
-이 문서는 코드의 동작과 실행 조건을 설명한다. 실제 `.201`·`.202`·`.203` 서버의 배포 완료 기록이 아니다.
+이 문서는 코드의 동작과 실행 조건을 설명한다. 2026-11-08 실제 `.201`·`.202`·`.203`을 읽기 전용으로 조회하고 홈서버 프로필을 대조했다. 기존 실행 환경 관측과 수정 코드의 재배포 검증은 구분한다.
 
 ## 실행 위치와 구성
 
@@ -19,7 +19,7 @@
 - [kafka.yml](kafka.yml): 기존 경로에서 홈서버 Kafka 실행 파일을 호출하는 연결 파일.
 - [파일 지도](../../docs/ansinle/kafka-files.md) · [파일별 라우팅](../../docs/conf-routing/ansibel/kafka/README.md).
 
-Kafka Connect의 설치·실제 데이터 연동, CDC 논리 슬롯과 슬롯 동기화 보조 서비스, Jenkins·Prometheus·Grafana·Spark 역할은 구현하지 않았다. 이후 서비스별 실행 파일과 공통 역할을 추가할 수 있다. PostgreSQL 설치는 Kafka가 같은 장비에 있다는 조건에 의존하지 않으며, etcd·HAProxy도 별도 그룹에 배정할 수 있다.
+홈서버 프로필은 실행 중이던 슬롯 동기화 서비스·Patroni 콜백·종료 훅과 loopback HAProxy 튜닝을 포함한다. Kafka Connect 설치·CDC 논리 슬롯 생성·실제 데이터 연동·Jenkins·Prometheus·Grafana·Spark는 별도다. PostgreSQL 설치는 Kafka 동시 배치에 의존하지 않는다. 기본 프로필은 etcd·HAProxy 분리 배치를 지원하며, 홈서버 CDC 프로필은 DB와 HAProxy가 같은 노드에 있다.
 
 상위 실행 파일은 입력 검사와 기존 데이터 검사를 마친 뒤 내부 작업을 연결한다. Java의 `main`·`verify`와 Kafka의 `main`·`prepare`는 독립 호출에 필요한 준비를 유지한다. `java/tasks/install.yml`·`verify-runtime.yml`, `kafka/tasks/prepare-runtime.yml`·`provision.yml`은 해당 준비가 완료된 호출 경로에서 사용하는 내부 작업이며, 별도 설치 전용 실행 기능으로 공개한 파일이 아니다.
 
@@ -35,7 +35,7 @@ Kafka Connect의 설치·실제 데이터 연동, CDC 논리 슬롯과 슬롯 �
 | PostgreSQL | 5437 | 5432 |
 | Patroni REST API | 8013 | 8008 |
 | etcd 클라이언트 / 멤버 간 | 2384 / 2385 | 2379 / 2380 |
-| HAProxy 쓰기 / 읽기 | 5005 / 5006 | 5000 / 5001 |
+| 홈서버 HAProxy 쓰기 / 읽기 | 외부 전달 사용 안 함 | 127.0.0.1:5000 / 5001 |
 
 브로커와 컨트롤러 모두 외부 접속 주소를 `advertised.listeners`에 넣는다. `controller.quorum.bootstrap.servers`도 Windows LAN 주소와 `9098`을 사용한다. 포트 프록시 생성·방화벽 수정은 다른 브랜치에서 준비하며 이 Ansible은 수행하지 않는다.
 
@@ -45,7 +45,7 @@ AWS PostgreSQL 환경은 위 Windows LAN 열과 같은 포트에서 Ubuntu 서�
 
 PostgreSQL 스택은 같은 인벤토리 호스트의 서비스를 조회하거나 연결할 때 내부 수신 주소·실제 포트를 사용하고, 다른 호스트에는 광고 주소·포트를 사용한다. 전체 수신 주소 0.0.0.0은 로컬 접속 시 127.0.0.1로 바꾸며, 특정 주소에 수신하면 그 주소를 사용한다. etcd 멤버의 광고 URL, PostgreSQL·Patroni의 connect_address와 기존 클러스터 기록은 유지한다. 하나의 장비에 서비스 그룹을 함께 배정할 때는 같은 인벤토리 호스트 이름을 사용한다.
 
-Patroni의 etcd 접속 목록도 같은 기준으로 만들고 `etcd3.use_proxies: true`로 자동 토폴로지 검색을 끈다. etcd 상태 검사는 자기 로컬과 다른 두 멤버의 광고 경로를 모두 확인하며, HAProxy 외부 SQL 검사는 대상 프록시와 다른 PostgreSQL 노드에서 수행한다. 내부 기동 확인으로 외부 연결 검사를 대체하지 않는다.
+Patroni의 etcd 접속 목록도 같은 기준으로 만들고 `etcd3.use_proxies: true`로 자동 토폴로지 검색을 끈다. etcd 상태 검사는 자기 로컬과 다른 두 멤버의 광고 경로를 모두 확인한다. loopback 전용 HAProxy는 같은 DB 노드에서 SQL로 확인하고, 외부 프록시 구성은 다른 DB 노드에서 검사한다.
 
 ## PostgreSQL 구성과 기본값
 
@@ -56,9 +56,9 @@ Patroni의 etcd 접속 목록도 같은 기준으로 만들고 `etcd3.use_proxie
 | 설치 버전 | PostgreSQL 18.6, Patroni 4.1.5, Patroni Python 3.13.18, etcd 3.7.3, HAProxy 3.2.26. 각 역할의 `defaults/main.yml`에 기록 |
 | 복제 정책 | `synchronous_mode: quorum`, 동기 노드 1, `synchronous_mode_strict: false`, `synchronous_commit: on` |
 | DB 시작값 | `shared_buffers: 128MB`, `work_mem: 4MB`, `maintenance_work_mem: 64MB`, `max_connections: 100` |
-| HAProxy 시작값 | connect 10s, client/server 1m. 공식 구성 예제에서 가져온 값이며 내장 기본값이나 트래픽 산정 결과가 아님 |
-| HAProxy 범위 | `/primary`·`/replica`의 HTTP 200을 확인해 쓰기·읽기를 나눔. 통계 화면과 추가 연결 튜닝 없음 |
-| WAL 준비 | `wal_level: logical`, 복제 슬롯 사용, rewind 조건·WAL 보존 설정. 실제 CDC 슬롯·커넥터·콜백은 생성하지 않음 |
+| HAProxy 시작값 | 기본/AWS connect 10s, client/server 1m. 홈서버는 connect 4s, 기본 30m, DB 연결 7d와 TCP keepalive |
+| HAProxy 범위 | `/primary`·`/replica`로 쓰기·읽기 분리. 홈서버 CDC 프로필은 loopback stats 7000, fastinter 500ms, 장애 판정 시 기존 연결 종료 |
+| WAL 준비 | 홈서버는 sync_replication_slots=on, 명시적 ignore_slots와 pg-slotsync 서비스·역할 변경/종료 훅. 앱 DB·CDC 논리 슬롯·커넥터는 생성하지 않음 |
 | 저장 위치 | PostgreSQL `/var/lib/postgresql/18/patroni`, Patroni 설정 `/etc/patroni`, Python 환경 `/opt/patroni-runtime`. 역할 기본값에서 변경 가능 |
 
 `strict: false`이므로 동기 복제 대상이 없을 때 비동기 쓰기로 전환할 수 있다. 이때 Primary 장애로 아직 복제되지 않은 변경이 유실될 수 있다. 세 노드 구성만으로 모든 장애에서 데이터 보존·무중단을 보증하지 않는다. 재시작이 필요한 설정은 기본적으로 Standby부터 한 대씩 처리하지만, `max_connections` 등 공유 메모리 한도를 낮출 때는 Primary를 먼저 처리한다. 감소 시에는 각 Standby의 `pg_controldata`에서 낮아진 한도의 WAL 반영을 확인한 뒤 해당 Standby를 재시작한다. 현재 SQL 값을 기준으로 증감을 판단하며 반대 순서가 필요한 한도를 동시에 올리고 내리는 변경은 나누어 적용하도록 중단한다. Primary 재시작에는 연결 단절이 있을 수 있다.
@@ -87,7 +87,7 @@ DB 검증은 API 상태와 함께 실제 SQL의 버전·역할·동기 커밋·�
 
 ## 준비와 정적 검사
 
-관리 PC의 WSL/Linux에서 실행한다. Ansible 의존성은 [requirements.txt](requirements.txt), Patroni용 별도 의존성은 `docs/ansinle/requirements.txt`이므로 혼용하지 않는다.
+관리 PC의 WSL/Linux에서 실행한다. Ansible 의존성은 [requirements.txt](requirements.txt), PostgreSQL 노드에 설치할 Patroni 의존성은 [roles/patroni/files/requirements.txt](roles/patroni/files/requirements.txt)이므로 혼용하지 않는다.
 
 ```bash
 cd /mnt/c/database/srcs/ansible

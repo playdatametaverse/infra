@@ -20,3 +20,7 @@ PostgreSQL/etcd 각3대 전체, quorum, 동기 노드1~2, boolean strict, TTL20 
 ## 확인할 조건
 
 허용 CIDR을 자동 추정하지 않는다. 실제 IP와 네트워크 도달성은 별도 확인 대상이다.
+
+## 현재 홈서버 반영 (2026-11-08)
+
+추가 HBA는 개행 없는 local/host/hostssl/hostnossl 규칙인지 검사한다. 슬롯 동기화 변수 형식, 양의 정수 주기, PostgreSQL 17 이상, sync_replication_slots 활성화와 허용 슬롯 이름을 검사한다.

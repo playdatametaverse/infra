@@ -14,8 +14,74 @@
           - groups['workers'] | length == 3
     - name: Verify services are enabled and active
       ansible.builtin.command: "systemctl {{ item.0 }} {{ item.1 }}"
-      loop: "{{ ['is-enabled', 'is-active'] | product(['containerd', 'kubelet']) | list }}"
+      loop: "{{ ['is-enabled', 'is-active'] | product(['containerd', 'kubelet'] + (['docker'] if inventory_hostname in groups['control_plane'] else [])) | list }}"
       changed_when: false
+    - name: Verify Docker installation and build on the control plane
+      when: inventory_hostname in groups['control_plane']
+      block:
+        - name: Verify Docker daemon access as ubuntu
+          become_user: "{{ k8s_docker_user }}"
+          ansible.builtin.command:
+            argv: [docker, info, --format, '{% raw %}{{json .}}{% endraw %}']
+          register: k8s_verify_docker
+          changed_when: false
+        - name: Require the pinned Docker server and systemd cgroups
+          ansible.builtin.assert:
+            that:
+              - (k8s_verify_docker.stdout | from_json).ServerVersion == '29.9.3'
+              - (k8s_verify_docker.stdout | from_json).CgroupDriver == 'systemd'
+        - name: Verify Buildx availability as ubuntu
+          become_user: "{{ k8s_docker_user }}"
+          ansible.builtin.command: docker buildx version
+          changed_when: false
+        - name: Read Docker forwarding configuration
+          ansible.builtin.slurp:
+            src: /etc/docker/daemon.json
+          register: k8s_verify_docker_config
+        - name: Require the reviewed Docker configuration
+          ansible.builtin.assert:
+            that:
+              - k8s_verify_docker_config.content | b64decode | from_json == k8s_docker_daemon_config
+        - name: Verify Docker build without downloading a base image
+          become_user: "{{ k8s_docker_user }}"
+          block:
+            - name: Create a unique build directory
+              ansible.builtin.tempfile:
+                state: directory
+                prefix: metaverse-docker-verify-
+              register: k8s_docker_build_dir
+            - name: Write a scratch-image build check
+              ansible.builtin.copy:
+                dest: "{{ k8s_docker_build_dir.path }}/{{ item.name }}"
+                content: "{{ item.content }}"
+                mode: '0600'
+              loop:
+                - {name: Dockerfile, content: "FROM scratch\nCOPY probe /probe\n"}
+                - {name: probe, content: "metaverse-docker-build-check\n"}
+            - name: Build the disposable local image
+              ansible.builtin.command:
+                argv:
+                  - docker
+                  - build
+                  - --pull=false
+                  - --network=none
+                  - --tag
+                  - "metaverse-docker-verify:{{ k8s_docker_build_dir.path | basename | lower }}"
+                  - "{{ k8s_docker_build_dir.path }}"
+              changed_when: true
+          always:
+            - name: Remove only this verification image
+              ansible.builtin.command:
+                argv: [docker, image, rm, "metaverse-docker-verify:{{ k8s_docker_build_dir.path | basename | lower }}"]
+              register: k8s_docker_remove_image
+              changed_when: k8s_docker_remove_image.rc == 0
+              failed_when: k8s_docker_remove_image.rc != 0 and 'No such image' not in k8s_docker_remove_image.stderr
+              when: k8s_docker_build_dir.path is defined
+            - name: Remove only this verification directory
+              ansible.builtin.file:
+                path: "{{ k8s_docker_build_dir.path }}"
+                state: absent
+              when: k8s_docker_build_dir.path is defined
     - name: Require no active swap
       ansible.builtin.command: swapon --show --noheadings
       register: k8s_verify_swap

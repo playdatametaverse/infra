@@ -4,6 +4,7 @@
 
 | 위치 | 내용 | 상태 |
 | --- | --- | --- |
+| [spark](spark/README.md) | 기존 Spark 코드용 AWS YAML, Operator 설정, 수동 키 등록·S3 코드 업로드 안내 | 로컬 검증용 템플릿. 이미지 digest·Kafka 입력 미정, 실제 배포 전 |
 | [terraform](terraform/README.md) | 기본 인프라·state·OIDC 역할·선택 DB의 독립 실행 구성 | 기본 인프라 배포·재계획 확인. OIDC·선택 DB는 후속 |
 | [ansible](ansible/README.md) | 배스천 경유 점검, Nginx·배스천 WireGuard와 Kafka TCP 중계, kubeadm 마스터 1대·워커 3대 구성 | 로컬 검사 및 재생성 EC2 6대 SSH 사전 점검 통과. 실제 서비스 설치·홈서버 연결·Spark는 후속 |
 | [references/node-auto-scaler](references/node-auto-scaler/README.md) | 이전 확장·축소 참고 코드 | 실행 연결 안 함, 후속 작업 |

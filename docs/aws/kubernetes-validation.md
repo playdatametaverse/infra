@@ -74,7 +74,18 @@ AWS platform은 사용자의 삭제 요청에 따라 EC2 6대·EBS 6개를 포�
 - 최종 결과는 control ok=20/changed=3/failed=0, 워커 각각 ok=6/changed=0/failed=0이다. 변경 3개는 검증용 namespace 생성·Pod/Service 배치·namespace 삭제이며 삭제 완료까지 확인했다. 서버 설치와 설정 변경은 없었다.
 - 진단과 실행 로그는 Git 제외 srcs/aws/ansible/.local/kubelet-verify-fix/에 보관한다. Terraform·서버 설정·설치 플레이북을 재적용하지 않았으며 클러스터를 reset하거나 재부팅하지 않았다.
 
-## 근거
+## 마스터 Docker 설치 추가 — 2026-11-08
+
+- 사용자가 마스터에만 Docker 설치를 선택했다. 공통 역할에서 Docker 사전 검사를 수행하고 containerd 준비 후 Docker Engine·CLI·Buildx를 설치한다. 워커·Nginx·배스천에는 설치하지 않는다. kubelet CRI·클러스터 식별자·init/join 조건은 유지한다.
+- Docker 공식 Ubuntu noble amd64 Packages에서 Engine·CLI `5:29.9.3-1~ubuntu.24.04~noble`, Buildx `0.38.1-1~ubuntu.24.04~noble`을 확인했다. Engine의 containerd.io 의존성은 >=2.1.5이며 기존 고정 버전 2.4.2가 이를 만족한다. 패키지를 설치·업그레이드하거나 기존 호스트를 재부팅한 결과는 아니다.
+- 실제 Docker 사전 검사 assert와 apt 인자 표현식을 로컬 Ansible로 실행했다. 미설치와 동일 버전·동일 설정 재실행은 통과했고 다른 CLI 버전·충돌 runc·알 수 없는 daemon.json은 거부됐다.
+- 공식 docker-ce 패키지의 SHA256을 Packages 메타데이터와 대조하고 설치 없이 추출했다. Docker 29.9.3의 `dockerd --validate`로 생성된 daemon.json의 systemd cgroup·ip-forward-no-drop·local 로그 옵션을 검사해 configuration OK를 확인했다. 추출본은 설치 경로에 없으므로 동일 패키지의 docker-proxy 경로를 검사 명령에 명시했다. daemon은 시작하지 않았다.
+- 설치·검증 플레이북의 구문 검사를 통과했다. 실제 EC2 설치·ubuntu Docker 접근·scratch 이미지 빌드·사설 Hub login/push·Docker 추가 후 Pod 통신·재부팅 복구는 이번 로컬 검사로 증명하지 않는다. 실제 적용 후 verify-kubernetes.yml로 마스터 빌드와 기존 클러스터 검사를 실행해야 한다. Docker Hub 인증값은 코드에 넣지 않는다.
+- 진단 자료는 Git 제외 `srcs/aws/ansible/.local/docker-install-*`에 보관한다. 변경 소스는 YAML이며 Python·PowerShell 소스는 수정하지 않았다.
+
+## 참고 문서
+
+- [Docker Ubuntu 설치](https://docs.docker.com/engine/install/ubuntu/), [Docker forwarding 정책](https://docs.docker.com/engine/network/packet-filtering-firewalls/), [Docker daemon 설정](https://docs.docker.com/reference/cli/dockerd/)
 
 - [Kubernetes kubeadm 설치](https://kubernetes.io/docs/setup/production-environment/tools/kubeadm/install-kubeadm/), [v1beta4 설정](https://kubernetes.io/docs/reference/config-api/kubeadm-config.v1beta4/)
 - [Kubernetes 릴리스](https://kubernetes.io/releases/), [Calico 지원 Kubernetes 버전](https://docs.tigera.io/calico/latest/getting-started/kubernetes/requirements)

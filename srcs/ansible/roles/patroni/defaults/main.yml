@@ -41,8 +41,14 @@ patroni_loop_wait: 10
 patroni_retry_timeout: 10
 patroni_health_retries: 60
 patroni_health_delay: 5
-# CDC 커넥터·논리 슬롯·동기화 보조 서비스는 별도 단계다.
-patroni_dynamic_config:
+# 홈서버에서 관측한 확장은 환경 인벤토리로만 활성화한다.
+patroni_slotsync_enabled: false
+patroni_slotsync_interval: 2
+patroni_slotsync_allow: []
+patroni_extra_pg_hba: []
+patroni_dynamic_config_overrides: {}
+patroni_dynamic_config: "{{ patroni_dynamic_config_base | combine(patroni_dynamic_config_overrides, recursive=true) }}"
+patroni_dynamic_config_base:
   ttl: "{{ patroni_ttl }}"
   loop_wait: "{{ patroni_loop_wait }}"
   retry_timeout: "{{ patroni_retry_timeout }}"

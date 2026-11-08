@@ -1,0 +1,48 @@
+# Apply after Kubernetes is Ready. Credentials are created manually; none are stored here.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: step2
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: step2-aws
+  namespace: step2
+data:
+  S3_ENDPOINT: https://s3.ap-northeast-2.amazonaws.com
+  AWS_DEFAULT_REGION: ap-northeast-2
+  PYTHONPATH: /opt/step2
+  TZ: UTC
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: step2-spark
+  namespace: step2
+imagePullSecrets:
+  - name: dockerhub-registry
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: step2-spark
+  namespace: step2
+rules:
+  - apiGroups: [""]
+    resources: [pods, services, configmaps, persistentvolumeclaims]
+    verbs: [create, get, list, watch, delete, patch, deletecollection]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: step2-spark
+  namespace: step2
+subjects:
+  - kind: ServiceAccount
+    name: step2-spark
+    namespace: step2
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: step2-spark

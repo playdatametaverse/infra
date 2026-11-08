@@ -1,0 +1,81 @@
+---
+# The common role has prepared Docker's signed repository and containerd CRI.
+- name: Install the pinned Docker Engine CLI and Buildx without starting the daemon
+  ansible.builtin.apt:
+    name: "{{ k8s_docker_packages | dict2items | map(attribute='key') | zip(k8s_docker_packages | dict2items | map(attribute='value')) | map('join', '=') | list }}"
+    state: present
+    install_recommends: false
+    lock_timeout: 300
+    policy_rc_d: 101
+  environment:
+    NEEDRESTART_MODE: l
+
+- name: Hold Docker packages at the selected versions
+  ansible.builtin.dpkg_selections:
+    name: "{{ item }}"
+    selection: hold
+  loop: "{{ k8s_docker_packages.keys() | list }}"
+
+- name: Create the Docker configuration directory
+  ansible.builtin.file:
+    path: /etc/docker
+    state: directory
+    mode: '0755'
+
+- name: Configure Docker without changing the host forwarding policy to DROP
+  ansible.builtin.copy:
+    dest: /etc/docker/daemon.json
+    content: "{{ k8s_docker_daemon_config | to_nice_json }}\n"
+    mode: '0644'
+    validate: /usr/bin/dockerd --validate --config-file=%s
+  register: k8s_docker_config
+
+- name: Enable Docker and apply changed configuration
+  ansible.builtin.systemd_service:
+    name: docker
+    enabled: true
+    state: "{{ 'restarted' if k8s_docker_config.changed else 'started' }}"
+    daemon_reload: true
+
+- name: Permit the existing ubuntu administrator to use Docker
+  ansible.builtin.user:
+    name: "{{ k8s_docker_user }}"
+    groups: docker
+    append: true
+  register: k8s_docker_membership
+
+- name: Reconnect SSH to load Docker group membership
+  ansible.builtin.meta: reset_connection
+  when: k8s_docker_membership.changed
+
+- name: Check Docker daemon access as ubuntu
+  become: true
+  become_user: "{{ k8s_docker_user }}"
+  ansible.builtin.command:
+    argv: [docker, info, --format, '{% raw %}{{json .}}{% endraw %}']
+  register: k8s_docker_info
+  changed_when: false
+  retries: 10
+  delay: 2
+  until: k8s_docker_info.rc == 0
+
+- name: Require the Docker version and systemd cgroups
+  ansible.builtin.assert:
+    that:
+      - (k8s_docker_info.stdout | from_json).ServerVersion == '29.9.3'
+      - (k8s_docker_info.stdout | from_json).CgroupDriver == 'systemd'
+
+- name: Check Buildx availability as ubuntu
+  become: true
+  become_user: "{{ k8s_docker_user }}"
+  ansible.builtin.command: docker buildx version
+  changed_when: false
+
+- name: Ensure Kubernetes CRI remains ready after Docker starts
+  ansible.builtin.command: crictl --runtime-endpoint unix:///run/containerd/containerd.sock info
+  register: k8s_docker_cri
+  changed_when: false
+  failed_when: >-
+    k8s_docker_cri.rc != 0 or
+    ((k8s_docker_cri.stdout | from_json).status.conditions |
+    selectattr('type', 'equalto', 'RuntimeReady') | selectattr('status', 'equalto', true) | list | length) != 1

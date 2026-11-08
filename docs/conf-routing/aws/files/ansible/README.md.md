@@ -6,6 +6,8 @@ ansible.cfg·예제 인벤토리·preflight.yml, edge.yml·verify-edge.yml, kube
 
 이번 가져오기 작업에서 작성한 안내·관리 파일이다.
 
+마스터 전용 Docker Engine·CLI·Buildx 설치 순서, ubuntu의 docker 그룹과 재접속, Hub 로그인과 Pod imagePullSecrets의 구분, 기존 containerd CRI 유지 및 Docker 빌드 검증을 안내한다. Docker 변경의 실제 EC2 적용은 아직이다.
+
 run-ansible.sh의 한 번에 실행하는 명령을 안내한다. 기존 실행 파일과 실제 인벤토리를 사용해 edge 설치·검증 → exporter 설치·검증 → Kubernetes 설치·검증 순서로 진행하며 실패 시 중단한다.
 
 2026-11-08 재생성된 EC2 주소를 Git 제외 hosts.local.yml에 반영하고 6대의 SSH·Python·Ubuntu·sudo 사전 점검을 완료했다. edge·Kubernetes 설치 완료와 구분한다. 실제 접속 주소와 개인키는 대응 문서에 복사하지 않는다.

@@ -119,7 +119,7 @@ OIDC 문서는 아직 공개하지 않는다. Kubernetes의 실제 issuer·공�
 
 ## Kubernetes 설치와 검증
 
-`kubernetes.yml`은 기존 preflight → 노드 준비(containerd·스왑·커널·패키지) → kubeadm init → 워커 join → Calico VXLAN 순서다. 마스터는 기본 NoSchedule taint를 유지하고 admin.conf를 서버 안에만 둔다. HAProxy·홈서버 PostgreSQL은 호출하지 않는다. 마스터 1대이므로 컨트롤 플레인 HA 구성은 아니다.
+`kubernetes.yml`은 기존 preflight → 노드 준비(containerd·스왑·커널·패키지) → 마스터 Docker 설치 → kubeadm init → 워커 join → Calico VXLAN 순서다. 마스터는 기본 NoSchedule taint를 유지하고 admin.conf를 서버 안에만 둔다. HAProxy·홈서버 PostgreSQL은 호출하지 않는다. 마스터 1대이므로 컨트롤 플레인 HA 구성은 아니다.
 
 입력은 [kubernetes.yml 변수](inventory/group_vars/all/kubernetes.yml)에 모았다. Kubernetes 1.35.9 / 패키지 1.35.9-1.1, cri-tools 1.35.0-1.1, containerd.io 2.4.2-3~ubuntu.24.04~noble, Calico v3.33.0과 매니페스트 SHA256을 고정했다. CRI 검사에 쓰는 crictl은 cri-tools를 명시적으로 설치하고 hold한다. Ubuntu 24.04 amd64 전용이며 버전 변경은 별도 검토가 필요한 업그레이드다.
 
@@ -171,7 +171,26 @@ firewall은 SSH `22`를 고정 사용한다. 현재 문서의 AWS SSH `27` 계�
 
 기존 역할을 통째로 실행하는 `site.yml`은 없다. 원본 site.yml을 그대로 실행하면 MySQL·MongoDB·ZooKeeper·독립형 Spark까지 배포하므로 가져오지 않았다. preflight 성공은 이 역할들의 적용 준비 완료를 뜻하지 않는다.
 
-Docker Engine은 설치하지 않는다. containerd·kubeadm·Calico는 새 Kubernetes 진입점에서 설치하며 Kubernetes의 Spark 배포는 아직 포함하지 않는다. exporter는 monitoring.yml로 설치하며 .206 Prometheus의 HTTPS 중계·수집 설정은 후속이다. 기존 Spark YAML을 먼저 확인하며 Spark Operator 사용 여부는 여기서 결정하지 않는다. 홈서버의 WireGuard 적용은 후속 범위다.
+Docker Engine·CLI·Buildx는 마스터에만 설치한다. containerd·kubeadm·Calico는 Kubernetes 진입점에서 설치하며 Kubernetes의 Spark 배포는 아직 포함하지 않는다. exporter는 monitoring.yml로 설치하며 .206 Prometheus의 HTTPS 중계·수집 설정은 후속이다. 홈서버의 WireGuard 적용은 후속 범위다.
+
+### 마스터의 Docker 사용
+
+Docker Engine·CLI는 `29.9.3`, Buildx는 `0.38.1`의 Ubuntu noble 패키지로 고정하고 hold한다. 기존 Docker 공식 저장소와 containerd.io 2.4.2를 사용한다. Docker가 있다는 이유만으로 마스터 설치를 거부하지 않으며, 다른 버전이나 배포판 충돌 패키지는 자동 삭제·업그레이드하지 않고 사전 검사에서 중단한다. 워커·Nginx·배스천에는 Docker를 추가하지 않는다.
+
+`ubuntu`를 docker 그룹에 추가하고 Ansible SSH 연결을 갱신한다. 이미 열려 있는 사용자 터미널은 재접속해야 새 그룹이 반영된다. docker 그룹은 호스트 관리자 수준의 권한이므로 기존 관리자 ubuntu만 대상으로 한다. 비밀 토큰과 Docker 로그인 파일은 Ansible·Git에 넣지 않는다.
+
+```bash
+# 마스터에 ubuntu로 SSH 접속한 뒤
+docker version
+docker buildx version
+docker login --username <Docker-Hub-사용자명>
+```
+
+로그인 프롬프트에는 Docker Hub 토큰을 직접 입력한다. 이 로그인은 이미지 build/push용이며 Kubernetes Pod의 비공개 이미지 다운로드에는 별도의 imagePullSecrets가 필요하다.
+
+Docker의 systemd cgroup과 `ip-forward-no-drop: true`를 설정해 Docker가 호스트 FORWARD 기본 정책을 DROP으로 바꾸지 않게 한다. 기존 `/etc/docker/daemon.json`이 다른 내용이면 덮어쓰지 않고 검토를 요구한다. 패키지 설치 중 자동 시작을 막고 설정 검증 후 Docker를 시작한다. Docker API의 TCP 수신이나 SG 규칙은 추가하지 않는다. kubelet은 기존 containerd CRI 소켓을 계속 사용하며, Docker 시작 후 CRI RuntimeReady를 다시 확인한다.
+
+`verify-kubernetes.yml`은 마스터에서 ubuntu의 Docker 접근·버전·Buildx·설정을 확인하고, 외부 이미지를 받지 않는 FROM scratch 이미지 빌드를 시험한다. 실행별 임시 이미지와 디렉터리만 정리하며 전체 prune은 하지 않는다. 이후 기존 4노드·DNS·워커 간 통신 검사를 수행한다. Docker 설치 변경은 로컬 검증만 수행했으며 실제 EC2 설치·빌드·네트워크 공존 검증은 아직이다.
 
 ## EC2 호스트 지표 제공
 

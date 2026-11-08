@@ -26,3 +26,7 @@ PostgreSQL 패키지 역할의 경로·버전, 환경별 수신/광고 값, 별�
 ## 확인할 조건
 
 파일을 쓰지 않는다. 비밀값을 포함한 fact·설정 구성·공통 정책 대조는 no_log다. PostgreSQL/Patroni는 같은 노드이지만 etcd 주소는 별도 그룹에서 받는다. 같은 장비의 서비스 그룹은 같은 인벤토리 호스트 이름을 사용해야 로컬 경로로 선택된다. [Patroni etcd 설정](https://patroni.readthedocs.io/en/latest/yaml_configuration.html#etcd).
+
+## 현재 홈서버 반영 (2026-11-08)
+
+`patroni_extra_pg_hba`를 기본 HBA 앞에 붙인다. 슬롯 동기화가 활성화되면 PostgreSQL 설정에 `callbacks.on_role_change: /usr/local/bin/pg-slotsync`와 `before_stop: /usr/local/bin/pg-slotsync --drain-logical`을 추가한다. 동적 설정은 병합한 환경값으로 비교한다.

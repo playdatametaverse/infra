@@ -1,5 +1,7 @@
 # README.md
 
+`spark/README.md`로 AWS용 YAML·Operator 설정·수동 Secret 등록·S3 코드 업로드를 안내한다. 이번 Spark는 OIDC 대신 수동 키를 사용하며 실제 배포·검증 완료를 의미하지 않는다.
+
 [소스](../../../../srcs/aws/README.md) · [AWS 목록](../README.md)
 
 AWS 소스 진입점이다. 2026-11-08 인프라 재생성·Terraform No changes·EC2 6대 SSH 사전 점검 완료와 서비스 미배포를 구분한다. 배스천 경유 점검·WireGuard·Nginx·Kubernetes 설치 및 검증 안내와 확장 참고 코드로 연결한다.

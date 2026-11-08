@@ -22,3 +22,7 @@ Patroni의 로컬 SQL·REST 주소와 실제 수신 포트, 같은 호스트의 
 ## 확인할 조건
 
 실제 패키지 설치·SSH 서버 접속·클러스터 기동을 하지 않는다. 템플릿 검사가 실제 장애 전환 성공을 증명하지 않는다.
+
+## 현재 홈서버 반영 (2026-11-08)
+
+기존 분리·동일 배치 및 AWS 계약을 유지한다. `contract_live_home: true`로 실제 홈서버 변수를 불러와 HBA, callback/before_stop, 슬롯 동기화 DCS, HAProxy 통계·긴 연결 설정을 검사한다. 테스트용 CIDR·비밀번호를 사용하며 `contract_haproxy_binary` 지정 시 임시 설정을 렌더링해 HAProxy -c로 검사한다. 서비스 설치·DB 접속은 하지 않는다.

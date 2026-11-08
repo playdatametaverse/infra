@@ -1,0 +1,70 @@
+# Manual AvailableNow job. Run bronze -> silver -> gold, waiting for COMPLETED.
+# Replace all REPLACE fields in a .local copy before applying.
+apiVersion: sparkoperator.k8s.io/v1beta2
+kind: SparkApplication
+metadata:
+  name: step2-gold
+  namespace: step2
+spec:
+  type: Python
+  pythonVersion: "3"
+  mode: cluster
+  sparkVersion: "4.2.0"
+  image: docker.io/seonghyeonjo2/metaverse:spark-v1@sha256:REPLACE_APP_DIGEST
+  imagePullPolicy: IfNotPresent
+  imagePullSecrets: [dockerhub-registry]
+  mainApplicationFile: s3a://metaverse-data-541308265856/apps/v1/gold.py
+  arguments:
+    - gold
+    - --root
+    - s3a://metaverse-data-541308265856/pipeline
+    - --generation
+    - gen-001
+    - --release
+    - v1
+    - --source-cluster
+    - REPLACE_SOURCE_CLUSTER
+  restartPolicy:
+    type: Never
+  dynamicAllocation:
+    enabled: false
+  sparkConf:
+    spark.sql.extensions: io.delta.sql.DeltaSparkSessionExtension
+    spark.sql.catalog.spark_catalog: org.apache.spark.sql.delta.catalog.DeltaCatalog
+    spark.sql.session.timeZone: UTC
+    spark.hadoop.fs.s3a.endpoint: https://s3.ap-northeast-2.amazonaws.com
+    spark.hadoop.fs.s3a.endpoint.region: ap-northeast-2
+    spark.hadoop.fs.s3a.path.style.access: "true"
+    spark.hadoop.fs.s3a.connection.ssl.enabled: "true"
+    # Used during submission; jobs.py keeps its original SimpleAWSCredentialsProvider.
+    spark.hadoop.fs.s3a.aws.credentials.provider: software.amazon.awssdk.auth.credentials.EnvironmentVariableCredentialsProvider
+    spark.redaction.regex: "(?i)secret|password|token|access[._-]?key"
+  driver: &sparkPod
+    cores: 1
+    coreRequest: 500m
+    coreLimit: "1"
+    memory: 2g
+    memoryOverhead: 512m
+    serviceAccount: step2-spark
+    nodeSelector:
+      metaverse.io/spark-worker: "true"
+    envFrom:
+      - configMapRef:
+          name: step2-aws
+      - secretRef:
+          name: step2-s3
+  executor:
+    <<: *sparkPod
+    # Verify one executor first; set 3 in each .local YAML after a successful run.
+    instances: 1
+    coreRequest: "1"
+    coreLimit: "1"
+    labels:
+      metaverse.io/spark-executor: gold
+    affinity:
+      podAntiAffinity:
+        requiredDuringSchedulingIgnoredDuringExecution:
+          - labelSelector:
+              matchLabels:
+                metaverse.io/spark-executor: gold
+            topologyKey: kubernetes.io/hostname

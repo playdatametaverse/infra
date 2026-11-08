@@ -5,6 +5,19 @@ k8s_package_version: '1.35.9-1.1'
 k8s_cri_tools_version: '1.35.0-1.1'
 k8s_repository_minor: v1.35
 k8s_containerd_version: '2.4.2-3~ubuntu.24.04~noble'
+# Docker build/login/push on the control plane only; kubelet still uses containerd CRI.
+k8s_docker_packages:
+  docker-ce: '5:29.9.3-1~ubuntu.24.04~noble'
+  docker-ce-cli: '5:29.9.3-1~ubuntu.24.04~noble'
+  docker-buildx-plugin: '0.38.1-1~ubuntu.24.04~noble'
+k8s_docker_user: ubuntu
+k8s_docker_daemon_config:
+  exec-opts: ['native.cgroupdriver=systemd']
+  ip-forward-no-drop: true
+  log-driver: local
+  log-opts:
+    max-size: 10m
+    max-file: '3'
 k8s_calico_version: v3.33.0
 k8s_calico_sha256: 2de8f47595fb9c41b3f47d7b767a1f8e72ecf84057af834738ff12689a234da5
 k8s_cluster_name: metaverse

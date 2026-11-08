@@ -20,3 +20,7 @@ haproxy·postgresql 대상 그룹, HAProxy 기본값, PostgreSQL과 Patroni의 �
 ## 확인할 조건
 
 WSL /mnt 경로·부모 디렉터리 이동·설정 삽입 문자를 거부한다. 원격 OS 검사는 inspect가 담당한다. 입력 문법 검사는 실제 통신 가능성을 증명하지 않는다.
+
+## 현재 홈서버 반영 (2026-11-08)
+
+`haproxy_cdc_profile`은 boolean이어야 한다. 활성화 시 bind는 127.0.0.1이어야 하고 HAProxy와 PostgreSQL이 같은 인벤토리 호스트여야 한다.

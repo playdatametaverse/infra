@@ -10,11 +10,11 @@
 
 홈서버·AWS `postgresql.yml`은 공통 `playbooks/postgresql.yml`을 호출한다. 전체 사전 검사 → etcd → PostgreSQL 패키지·Patroni 런타임 → 클러스터 기동·초기화 기록 → 동적 설정·필요한 순차 재시작 → HAProxy → 전체 검증 순서다. 그룹별 설치 대상을 분리할 수 있고 Kafka 설치 여부에 의존하지 않는다. `home-server/site.yml`은 Kafka 다음 PostgreSQL을 실행한다. `verify-postgresql.yml`은 조회 전용, `verify-game-postgresql-access.yml`은 게임 서버의 TCP 접속 검사다. Connect·CDC 연동·Jenkins·모니터링과 AWS Spark는 별도 단계다.
 
-PostgreSQL 스택의 같은 인벤토리 호스트에는 내부 수신 주소·포트, 다른 호스트에는 광고 주소·포트를 사용한다. etcd의 조회 목록과 광고 멤버·기록을 구분하고 Patroni의 명시 접속 목록은 자동 검색으로 바꾸지 않는다. HAProxy는 자기 DB·Patroni만 로컬 경로를 사용하며 외부 SQL 검사는 다른 PostgreSQL 노드로 위임한다. 파일별 문서는 해당 prepare·health·템플릿·검증 파일의 연결 관계를 설명한다.
+PostgreSQL 스택의 같은 인벤토리 호스트에는 내부 수신 주소·포트, 다른 호스트에는 광고 주소·포트를 사용한다. etcd의 조회 목록과 광고 멤버·기록을 구분하고 Patroni의 명시 접속 목록은 자동 검색으로 바꾸지 않는다. HAProxy는 자기 DB·Patroni만 로컬 경로를 사용하며 외부 수신 프록시는 다른 PostgreSQL 노드에서, 홈서버 loopback 프록시는 같은 DB 노드에서 SQL로 검증한다. 파일별 문서는 해당 prepare·health·템플릿·검증 파일의 연결 관계를 설명한다.
 
 ## 1:1 대응
 
-소스 기준은 `srcs/ansible/`, 대응 문서는 `docs/conf-routing/ansibel/kafka/files/<상대경로>.md`다. 원래 상대경로와 확장자를 유지한다. README·숨김 파일·설정·검사 파일을 포함하며 현재 115개가 대응한다. 기존 경로 이름은 유지한다. 이 묶음 목록 자체는 대응 수에 포함하지 않는다.
+소스 기준은 `srcs/ansible/`, 대응 문서는 `docs/conf-routing/ansibel/kafka/files/<상대경로>.md`다. 원래 상대경로와 확장자를 유지한다. README·숨김 파일·설정·검사 파일을 포함하며 현재 120개가 대응한다. 기존 경로 이름은 유지한다. 이 묶음 목록 자체는 대응 수에 포함하지 않는다.
 
 | 소스 | 대응 문서 |
 | --- | --- |
@@ -142,3 +142,13 @@ PostgreSQL 스택의 같은 인벤토리 호스트에는 내부 수신 주소·�
 ## 검증 범위
 
 파일 대응·상대 링크와 문서 내용은 현재 소스와 대조한다. Ansible·YAML·Jinja 검사의 실제 수행 결과는 별도 검증 기록을 따른다. 문서 대응이 원격 설치·포트 프록시·복제·장애 복구 성공을 증명하지 않는다.
+
+## 현재 PostgreSQL 실행 환경 반영 파일 (2026-11-08)
+
+| 소스 | 대응 문서 |
+| --- | --- |
+| [.gitattributes](../../../../srcs/ansible/.gitattributes) | [문서](files/.gitattributes.md) |
+| [roles/patroni/files/standby-slots-sync](../../../../srcs/ansible/roles/patroni/files/standby-slots-sync) | [문서](files/roles/patroni/files/standby-slots-sync.md) |
+| [roles/patroni/templates/pg-slotsync.j2](../../../../srcs/ansible/roles/patroni/templates/pg-slotsync.j2) | [문서](files/roles/patroni/templates/pg-slotsync.j2.md) |
+| [roles/patroni/templates/slotsync.env.j2](../../../../srcs/ansible/roles/patroni/templates/slotsync.env.j2) | [문서](files/roles/patroni/templates/slotsync.env.j2.md) |
+| [roles/patroni/templates/pg-slotsync.service.j2](../../../../srcs/ansible/roles/patroni/templates/pg-slotsync.service.j2) | [문서](files/roles/patroni/templates/pg-slotsync.service.j2.md) |

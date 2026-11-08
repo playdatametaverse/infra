@@ -7,6 +7,8 @@ all:
     ansible_python_interpreter: /usr/bin/python3
     postgresql_superuser_password: test-only-admin-not-for-deployment
     postgresql_replication_password: test-only-replication-not-for-deployment
+    vault_postgresql_superuser_password: test-only-admin-not-for-deployment
+    vault_postgresql_replication_password: test-only-replication-not-for-deployment
     postgresql_replication_cidrs: [10.230.0.0/24]
     postgresql_client_cidrs: [10.231.0.0/24]
     patroni_cluster_name: contract-postgresql

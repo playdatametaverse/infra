@@ -2,7 +2,7 @@
 
 [통합 라우팅](../ROUTING-README.md) · [AWS 작업 안내](../../../srcs/aws/README.md) · [Terraform 검증](../../aws/terraform-validation.md) · [최초 가져오기 검증](../../aws/import-validation.md)
 
-소스 기준은 `srcs/aws/`, 대응 문서 기준은 `docs/conf-routing/aws/files/`다. 상대경로와 확장자를 유지하고 `.md`를 덧붙인다. 총 100개 소스와 문서가 1:1 대응한다. Ansible 접속 점검에 AWS WireGuard·Nginx·Kubernetes 구성·검증을 추가했으며 기존 공통 역할과 확장 참고 코드는 유지했다. [Ansible 재사용 검토](../../aws/ansible-reuse.md)를 참고한다.
+소스 기준은 `srcs/aws/`, 대응 문서 기준은 `docs/conf-routing/aws/files/`다. 상대경로와 확장자를 유지하고 `.md`를 덧붙인다. 총 109개 소스와 문서가 1:1 대응한다. Ansible 접속 점검에 AWS WireGuard·Nginx·Kubernetes 구성·검증을 추가했으며 기존 공통 역할과 확장 참고 코드는 유지했다. [Ansible 재사용 검토](../../aws/ansible-reuse.md)를 참고한다.
 
 이 목록은 특정 파일을 찾기 위한 색인이다. 일반적인 구성 확인은 [AWS 구성](../../aws/README.md), 배포 입력과 명령은 [Terraform 실행 안내](../../../srcs/aws/terraform/README.md)만 먼저 읽는다. 파일별 문서는 기존 프로젝트의 1:1 대응 규칙을 적용한 것이며, 각각 별도 실행 단계를 뜻하지 않는다.
 
@@ -12,6 +12,14 @@
 | [ansible/verify-monitoring.yml](../../../srcs/aws/ansible/verify-monitoring.yml) | [문서](files/ansible/verify-monitoring.yml.md) | 서비스 자동 시작·실행 상태, 배스천에서 대상별 9105 지표 응답을 검사한다. hostvars로 대상 주소를 보존한다. CPU·메모리·루트 파일시스템·디스크 IO 샘플과 네 collector 성공을 요구한다. .206·HTTPS·Pod·재부팅은 검사하지 않는다. |
 | [ansible/inventory/group_vars/all/monitoring.yml](../../../srcs/aws/ansible/inventory/group_vars/all/monitoring.yml) | [문서](files/ansible/inventory/group_vars/all/monitoring.yml.md) | Terraform과 같은 9105와 배스천 loopback/나머지 노드 사설 IP 수신 주소를 정의한다. HTTPS 설정은 포함하지 않는다. |
 | [ansible/roles/node_exporter/tasks/main.yml](../../../srcs/aws/ansible/roles/node_exporter/tasks/main.yml) | [문서](files/ansible/roles/node_exporter/tasks/main.yml.md) | Ubuntu 24.04·로컬 사설/loopback 주소·9105를 검사하고 배포판 prometheus-node-exporter를 설치한다. 최초 자동 시작과 권장 부가 패키지를 막고 systemd override로 실행 인자를 관리한다. 기존 ARGS 대신 ExecStart가 적용된다. 설정/설치 변경 시 재시작하고 자동 시작·HTTP 응답을 확인한다. Terraform·방화벽·Spark는 변경하지 않는다. |
+| [spark/README.md](../../../srcs/aws/spark/README.md) | [문서](files/spark/README.md.md) | 기존 Spark c0d9d3f를 수정하지 않고 AWS에 배포하는 순서다. |
+| [spark/base.yaml](../../../srcs/aws/spark/base.yaml) | [문서](files/spark/base.yaml.md) | step2 Namespace, S3 endpoint·서울 리전·PYTHONPATH·TZ ConfigMap, step2-spark ServiceAccount와 namespace 범위 Role/RoleBinding을 생성한다. |
+| [spark/operator-values.yaml](../../../srcs/aws/spark/operator-values.yaml) | [문서](files/spark/operator-values.yaml.md) | 공식 Spark Operator 2.3.0 chart용 values다. |
+| [spark/bronze.yaml](../../../srcs/aws/spark/bronze.yaml) | [문서](files/spark/bronze.yaml.md) | 수동 SparkApplication step2-bronze다. |
+| [spark/silver.yaml](../../../srcs/aws/spark/silver.yaml) | [문서](files/spark/silver.yaml.md) | 수동 SparkApplication step2-silver다. |
+| [spark/gold.yaml](../../../srcs/aws/spark/gold.yaml) | [문서](files/spark/gold.yaml.md) | 수동 SparkApplication step2-gold다. |
+| [ansible/roles/kubernetes/tasks/docker-preflight.yml](../../../srcs/aws/ansible/roles/kubernetes/tasks/docker-preflight.yml) | [문서](files/ansible/roles/kubernetes/tasks/docker-preflight.yml.md) | 마스터 Docker 고정 버전·충돌 패키지·기존 설정을 변경 전에 검사한다. |
+| [ansible/roles/kubernetes/tasks/docker.yml](../../../srcs/aws/ansible/roles/kubernetes/tasks/docker.yml) | [문서](files/ansible/roles/kubernetes/tasks/docker.yml.md) | 마스터 전용 Docker Engine·CLI·Buildx 설치, ubuntu 권한 및 CRI 공존 검사. |
 | [ansible/run-ansible.sh](../../../srcs/aws/ansible/run-ansible.sh) | [문서](files/ansible/run-ansible.sh.md) | WSL에서 edge 설치·검증 → exporter 설치·검증 → Kubernetes 설치·검증의 여섯 플레이북을 순서대로 실행하고 오류 시 중단한다. |
 | [ansible/roles/wireguard/tasks/retire-worker.yml](../../../srcs/aws/ansible/roles/wireguard/tasks/retire-worker.yml) | [문서](files/ansible/roles/wireguard/tasks/retire-worker.yml.md) | Ubuntu 24.04 워커 전체 실행에서 이전 wg-data.conf의 프로젝트 표시를 확인한 후 해당 터널을 중지·비활성화한다. 프로젝트 nft 테이블·서비스·설정·sysctl 파일만 제거하며 개인키·패키지·다른 방화벽·Kubernetes IP forwarding 값은 보존한다. 식별되지 않은 기존 터널 설정은 실패시키며 자동 삭제하지 않는다. 신규 EC2에서는 존재하지 않는 파일 제거가 변경을 만들지 않는다. |
 | [ansible/roles/nginx_kafka/tasks/main.yml](../../../srcs/aws/ansible/roles/nginx_kafka/tasks/main.yml) | [문서](files/ansible/roles/nginx_kafka/tasks/main.yml.md) | 배스천 사설 IP·등록된 Kafka 3피어·고유 포트·허용 CIDR·backend 9094를 검사한다. nginx와 libnginx-mod-stream을 기본 HTTP 사이트 자동 시작 없이 설치하고 후보/최종 설정을 nginx -t로 검사한다. 기존 nginx.conf는 변경 시 백업한다. wg-quick@wg-data 이후 자동 시작하고 사설 TCP listener를 확인한다. 홈서버 연결 자체는 필수로 검사하지 않는다. |
@@ -44,6 +52,7 @@
 | [ansible/ansible.cfg](../../../srcs/aws/ansible/ansible.cfg) | [문서](files/ansible/ansible.cfg.md) | 로컬 인벤토리·역할·Python 및 SSH 연결 설정 |
 | [ansible/inventory/hosts.example.yml](../../../srcs/aws/ansible/inventory/hosts.example.yml) | [문서](files/ansible/inventory/hosts.example.yml.md) | AWS 6대·SSH 27·배스천 경유 접속 예제 |
 | [ansible/preflight.yml](../../../srcs/aws/ansible/preflight.yml) | [문서](files/ansible/preflight.yml.md) | 배스천부터 SSH·Python·Ubuntu·sudo 점검, 설치 역할 호출 없음 |
+| [terraform/run-platform.ps1](../../../srcs/aws/terraform/run-platform.ps1) | [문서](files/terraform/run-platform.ps1.md) | 기본 인프라 초기화·계획 확인·명시적 APPLY 입력 후 저장 계획 적용. |
 | [.gitattributes](../../../srcs/aws/.gitattributes) | [문서](files/.gitattributes.md) | Bash 스크립트의 LF 줄바꿈을 Git 체크아웃에서도 유지한다. |
 | [.gitignore](../../../srcs/aws/.gitignore) | [문서](files/.gitignore.md) | 실제 tfvars·state·plan·키·로컬 backend 설정·도구 초기화 파일을 Git에서 제외한다. |
 | [README.md](../../../srcs/aws/README.md) | [문서](files/README.md.md) | AWS 소스 진입점. 구성 설명·실행 안내를 우선 안내하고 나머지 자료로 연결한다. |

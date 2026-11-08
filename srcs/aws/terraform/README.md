@@ -49,6 +49,16 @@ terraform test
 
 ## state 준비 및 기본 실행
 
+Windows에서는 [run-platform.ps1](run-platform.ps1) 하나로 기본 인프라의 init → validate → plan → show를 실행한다. 계획을 확인하고 대문자 APPLY를 입력하면 해당 계획으로 apply → output을 실행한다. 오류가 발생하면 중단한다. 실행 위치와 무관하게 스크립트 옆 stacks/platform을 사용하며 실제 입력에 REPLACE가 남으면 중단한다.
+
+~~~powershell
+& "C:\database\srcs\aws\terraform\run-platform.ps1"
+# 계획 확인까지만 실행:
+& "C:\database\srcs\aws\terraform\run-platform.ps1" -PlanOnly
+~~~
+
+Terraform 실행 파일은 PATH에서 찾고, 없으면 LOCALAPPDATA 아래 기존 임시 1.17.1 경로를 사용한다. 다른 설치 위치는 -TerraformPath로 지정한다. 실행별 고유한 reviewed-<GUID>.tfplan을 생성해 확인 대기 중인 다른 계획과 섞이지 않게 한다. 이 스크립트는 platform만 실행하며 PostgreSQL·OIDC·Ansible은 별도 단계다.
+
 **현재 선택한 경로는 콘솔에서 state 버킷 생성 → platform에서 기존 버킷 사용이다.** 계정 리전 네임스페이스의 최종 버킷 이름을 backend.local.hcl에 넣고 계정 1 profile로 init을 완료했다. state-bootstrap은 실행하지 않으며 그 루트의 state 이전도 필요 없다. 기존 버킷을 state-bootstrap으로 다시 생성하려고 하지 않는다. 실제 값은 Git에서 제외한 로컬 파일에만 둔다.
 
 platform의 Git 제외 terraform.tfvars에는 합의한 프로젝트 이름·계정 ID·profile·VPC 대역·AZ ID·공식 Ubuntu AMI·기존 PC의 ED25519 공개키·접속 허용 목록·데이터 버킷명·generation/release를 모두 채웠다. 계정 5개의 서울 a 영역이 동일한 AZ ID임을 조회했다. state 버킷은 기존 backend 설정을 유지하고 데이터 버킷은 별도로 생성했다. generation은 데이터·checkpoint·상태 경로, release는 배포 코드 경로를 구분하며 후속 Spark 설정과 일치시켜야 한다. 사용자의 apply 이후 상태 조회와 변경 없는 재계획까지 확인했다. 실제 통신·애플리케이션 권한 검증은 후속 단계다.

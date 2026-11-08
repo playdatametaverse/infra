@@ -8,6 +8,8 @@
 
 ## 계정과 사양
 
+**2026-11-08 후속 상태:** 사용자가 EC2·클러스터를 내렸다고 확인했으며, 위의 실제 클러스터 검증은 이전 배포 이력이다. 콘솔에서 만든 `metaverse-data-541308265856`와 설정 4개를 platform state에 import했고, 데이터 모듈 계획에서 버킷 재생성·삭제가 없음을 확인했다. Spark는 기존 코드를 유지하기 위해 OIDC 대신 수동 등록한 IAM 사용자 키를 Secret으로 전달하는 [AWS YAML](../../srcs/aws/spark/README.md)을 준비했다. 이미지 digest·Kafka 입력 정보는 미정이며 아직 실행하지 않았다.
+
 | 계정 | 역할 | 사양 | 디스크 |
 | --- | --- | --- | --- |
 | 1 | Nginx | t3.medium | 루트 20GiB |
@@ -19,6 +21,8 @@
 | 2, 선택적 별도 실행 | PostgreSQL 3대 | 각각 t3.small | 각각 루트 20GiB + 데이터 50GiB |
 
 기본 EC2는 6대다. PostgreSQL을 필요 시 별도 생성하면 9대이며 Kafka는 홈서버에 남긴다. Spark는 자체 kubeadm 클러스터의 Pod로 실행하고 EKS를 사용하지 않는다. 모든 T3는 Standard로 제한하며 Unlimited 입력을 거부한다. CPU 크레딧 초과 과금 대신 소진 시 성능 제한을 허용한다.
+
+Docker Engine·CLI·Buildx는 마스터 EC2에만 설치하도록 Ansible에 추가했다. ubuntu의 이미지 build/login/push 용도이며 워커에는 설치하지 않는다. kubelet은 기존 containerd CRI를 사용한다. 코드·로컬 검증 단계이며 실제 EC2의 Docker 설치·빌드·Kubernetes 통신 공존 검증은 아직이다. [실행 안내](../../srcs/aws/ansible/README.md#마스터의-docker-사용)를 따른다.
 
 기본 platform의 계정별 Name 태그는 프로젝트명에 번호를 바로 붙인다. 예를 들어 metaverse1-bastion·metaverse1-nginx·metaverse2-control·metaverse3-worker-1·metaverse4-worker-2·metaverse5-worker-3이다. VPC·서브넷·라우팅·IGW·NAT·EIP·SG·S3 Endpoint도 metaverse1~metaverse5 접두사를 사용한다. 표시 이름은 display_name으로 분리하며, 재생성을 유발할 수 있는 SG 고유 이름·SSH 키페어 이름과 계정 profile·Terraform 식별자는 유지한다. 공유 S3 버킷·IAM·피어링의 기존 이름은 계정별 -account- 접두사 변경 대상이 아니다.
 
@@ -44,26 +48,26 @@
 PostgreSQL → Debezium/Kafka Connect → Kafka .201/.202/.203
 Spark Pod → 워커 사설망 → 배스천 Nginx TCP 중계 → WireGuard → 각 Kafka 노드
 Kafka에서 읽은 데이터 → Spark → S3 Bronze → Silver → Gold
-PC 운영자 → 배포 역할 → S3 apps/<release>
+PC 운영자 → 기존 배포용 인증 → S3 apps/<release>
 탐색 앱 → 읽기 전용 역할 → S3 결과
 
-인증: Kubernetes 서비스 계정 토큰 → AWS STS → 작업별 임시 권한
-공개 검증 문서: 기존 Nginx의 별도 HTTPS OIDC 경로
+현재 Spark 인증: 수동 등록한 step2-s3 Secret → 기존 코드의 액세스 키 provider → S3
+OIDC Terraform 코드는 보존하지만 이번 Spark 배포에서는 적용하지 않음
 ~~~
 
 홈서버 Kafka 3대 각각에 WireGuard를 설치한다. AWS 데이터 터널은 배스천에만 두며 워커에는 설치하지 않는다. 배스천 사설 TCP 19092·19093·19094는 각각 10.200.1.201·202·203의 AWS용 TCP 9094로 중계한다. Kafka가 AWS listener에서 광고할 주소도 배스천 사설 IP의 해당 포트다. 기존 LAN 9092·Windows 9097은 유지한다. .199/.200을 Kafka 통로로 사용하거나 Tailscale을 섞지 않는다. 홈서버 listener·터널 적용은 별도이며 광고 .204는 현재 앱 터널 범위에서 제외한다.
 
-앱 event 브랜치와 feat/15 파이프라인은 서로 다른 확인 기준이다. 확인한 feat/15 c0d9d3f의 Step1은 MySQL용 CDC이며 PostgreSQL용 전환은 남아 있다. Step2는 Kafka를 읽고 Delta에 저장하며 RustFS 전용 인증·배포 설정을 AWS S3/OIDC로 바꿔야 한다. 역방향 Kafka 발행·DB 반영을 이번 코드의 구현 기능으로 표시하지 않는다.
+앱 event 브랜치와 feat/15 파이프라인은 서로 다른 확인 기준이다. 확인한 feat/15 c0d9d3f의 Step1은 MySQL용 CDC이며 PostgreSQL용 전환은 남아 있다. Step2는 Kafka를 읽고 Delta에 저장한다. 원본 처리·인증 코드는 유지하고 AWS YAML의 S3 endpoint·리전·Secret 참조를 맞춘다. 원본의 시험용 토픽·이벤트 계약과 실제 Kafka 입력을 대조해야 하며, 역방향 Kafka 발행·DB 반영은 포함하지 않는다.
 
 ## S3 권한
 
 계정 1에 서비스 데이터 버킷과 별도 Terraform state 버킷을 둔다. 서비스 데이터 접근 대상은 Spark 작업·PC 배포 작업·결과 탐색 앱뿐이다. Nginx·배스천·홈서버 앱·Kafka에는 데이터 S3 역할을 주지 않는다.
 
-Bronze·Silver·Gold는 자기 출력/checkpoint/상태 기록에 쓰고 필요한 앞 단계만 읽는다. 탐색 앱은 결과 읽기 전용, PC 배포 역할은 특정 release 코드 읽기·업로드만 허용한다. 상세 prefix와 권한은 [Terraform 안내](../../srcs/aws/terraform/README.md#s3-접근-범위)를 따른다. OIDC의 subject/audience를 명시하고 서비스 계정별로 IAM 역할을 분리한다. S3 데이터는 Nginx를 경유하지 않는다.
+Terraform의 기존 작업별 정책·OIDC 스택은 보존한다. 이번 수동 IAM 사용자 `metaverse-spark`는 세 단계가 공통 사용하며 `apps/v1/` 읽기와 `pipeline/{tables,checkpoints,state}/gen-001/`의 처리 권한을 부여하는 안이다. 사용자가 콘솔 정책·키 생성을 완료했다고 알렸으며 이번 YAML 작업에서 실제 IAM 권한을 재조회하거나 변경하지 않았다. PC 코드 업로드 인증은 별도이고 Spark 키에는 코드 쓰기·Terraform state 권한을 넣지 않는다. S3 데이터는 Nginx를 경유하지 않는다.
 
 ## 실행 경계와 후속 작업
 
-실행 순서는 state 버킷 준비 → 기본 인프라 생성 → Nginx의 HTTPS 인증 문서 준비 후 OIDC 역할 적용이다. PostgreSQL 대안은 필요할 때만 별도로 실행한다. 폴더별 담당 자원과 분리 이유는 [실행 루트](../../srcs/aws/terraform/README.md#실행-루트)에 정리했다.
+이번 실행 순서는 기본 인프라 재생성 → Ansible → Spark 이미지·S3 코드 준비 → 수동 Secret 등록 → Operator 설치 → Bronze·Silver·Gold 순차 제출이다. OIDC 인증 문서·workload-identity 적용은 이번 실행 경로에서 제외한다. PostgreSQL 대안은 필요할 때만 별도로 실행한다. 폴더별 담당 자원과 분리 이유는 [실행 루트](../../srcs/aws/terraform/README.md#실행-루트)에 정리했다.
 
 후속 작업으로 [AWS WireGuard·Nginx Ansible](../../srcs/aws/ansible/README.md)을 작성했다. edge.yml은 Nginx·배스천의 터널, 배스천의 Kafka TCP 중계, 웹 점검 페이지를 구성하고 기존 프로젝트 워커 터널을 정리한다. 앱 터널은 10.200.0.0/24, Kafka 터널은 10.200.1.0/24를 사용한다. bootcampmetaverse.site의 DNS 레코드·인증서는 후속이므로 TLS·앱 프록시는 기본 비활성이다. [Kafka 중계 검증 기록](kafka-proxy-validation.md)은 실제 AWS 배포·통신 완료를 의미하지 않는다.
 

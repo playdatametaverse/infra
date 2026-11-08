@@ -1,0 +1,49 @@
+# Helm chart spark-operator/spark-operator, version 2.3.0.
+# Build this image with the original Dockerfile.operator, NOT the app Dockerfile.
+image:
+  registry: docker.io
+  repository: seonghyeonjo2/metaverse
+  tag: spark-operator-v1@sha256:REPLACE_OPERATOR_DIGEST
+  pullPolicy: IfNotPresent
+  pullSecrets:
+    - name: dockerhub-registry
+
+controller:
+  replicas: 1
+  workers: 1
+  leaderElection:
+    enable: true
+  nodeSelector:
+    metaverse.io/spark-worker: "true"
+  envFrom:
+    - configMapRef:
+        name: step2-aws
+    - secretRef:
+        name: step2-s3
+  resources:
+    requests: {cpu: 200m, memory: 512Mi}
+    limits: {cpu: "1", memory: 2Gi}
+
+webhook:
+  enable: true
+  replicas: 1
+  nodeSelector:
+    metaverse.io/spark-worker: "true"
+  resources:
+    requests: {cpu: 100m, memory: 128Mi}
+    limits: {cpu: 500m, memory: 512Mi}
+
+spark:
+  jobNamespaces: [step2]
+  serviceAccount:
+    create: false
+    name: step2-spark
+  rbac:
+    create: false
+
+# Expose operator metrics internally only. Prometheus installation/tunnel is separate.
+prometheus:
+  metrics:
+    enable: true
+  podMonitor:
+    create: false

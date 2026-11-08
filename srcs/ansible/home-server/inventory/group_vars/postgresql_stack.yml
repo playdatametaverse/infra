@@ -15,11 +15,32 @@ etcd_advertised_client_port: 2384
 etcd_advertised_peer_port: 2385
 haproxy_rw_port: 5000
 haproxy_ro_port: 5001
-haproxy_advertised_host: "{{ ansible_host }}"
-haproxy_advertised_rw_port: 5005
-haproxy_advertised_ro_port: 5006
+haproxy_bind_host: 127.0.0.1
+haproxy_advertised_host: 127.0.0.1
+haproxy_advertised_rw_port: 5000
+haproxy_advertised_ro_port: 5001
+haproxy_cdc_profile: true
+haproxy_timeout_connect: 4s
+haproxy_timeout_client: 30m
+haproxy_timeout_server: 30m
 postgresql_superuser_password: "{{ vault_postgresql_superuser_password | default(none) }}"
 postgresql_replication_password: "{{ vault_postgresql_replication_password | default(none) }}"
 # portproxy를 경유해 PostgreSQL에서 관측되는 출발지 CIDR을 입력한다.
 postgresql_replication_cidrs: []
 postgresql_client_cidrs: []
+
+# 2026-11-08 .201/.202/.203의 실행 설정을 읽기 전용으로 대조한 값.
+# samenet은 해당 WSL에 직접 연결된 대역이며 7개 공인 웹 허용 IP와 별개다.
+patroni_extra_pg_hba:
+  - host replication replicator 127.0.0.1/32 scram-sha-256
+  - host all all samenet scram-sha-256
+patroni_slotsync_enabled: true
+patroni_slotsync_interval: 2
+patroni_slotsync_allow: [ads_outbox_slot, ads_e2e_slot, metaverse_outbox_slot]
+patroni_dynamic_config_overrides:
+  postgresql:
+    parameters:
+      sync_replication_slots: "on"
+  ignore_slots:
+    - {name: ads_outbox_slot, type: logical, database: ads, plugin: pgoutput}
+    - {name: metaverse_outbox_slot, type: logical, database: metaverse, plugin: pgoutput}

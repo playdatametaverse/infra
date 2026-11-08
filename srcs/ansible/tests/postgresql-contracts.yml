@@ -7,6 +7,16 @@
   vars:
     ansible_facts: "{{ contract_target_facts }}"
   tasks:
+    - name: 실제 홈서버 환경 프로필을 모의 호스트에 적용
+      ansible.builtin.include_vars:
+        file: ../home-server/inventory/group_vars/postgresql_stack.yml
+      when: contract_live_home | default(false) | bool
+
+    - name: 실제 주소 대신 모의 네트워크의 복제 출발지 사용
+      ansible.builtin.set_fact:
+        postgresql_replication_cidrs: [10.230.0.0/24]
+      when: contract_live_home | default(false) | bool
+
     - ansible.builtin.import_role:
         name: postgresql
         tasks_from: validate
@@ -70,7 +80,12 @@
           - patroni_configuration.bootstrap.dcs.postgresql.parameters.synchronous_commit == 'on'
           - patroni_configuration.bootstrap.dcs.postgresql.parameters.ssl == 'off'
           - patroni_configuration.bootstrap.dcs.slots is not defined
-          - patroni_configuration.postgresql.callbacks is not defined
+          - patroni_slotsync_enabled or patroni_configuration.postgresql.callbacks is not defined
+          - not patroni_slotsync_enabled or patroni_configuration.postgresql.callbacks.on_role_change == '/usr/local/bin/pg-slotsync'
+          - not patroni_slotsync_enabled or patroni_configuration.postgresql.before_stop == '/usr/local/bin/pg-slotsync --drain-logical'
+          - not patroni_slotsync_enabled or patroni_configuration.bootstrap.dcs.postgresql.parameters.sync_replication_slots == 'on'
+          - not patroni_slotsync_enabled or patroni_configuration.bootstrap.dcs.ignore_slots | map(attribute='name') | list == ['ads_outbox_slot', 'metaverse_outbox_slot']
+          - not patroni_slotsync_enabled or patroni_configuration.postgresql.pg_hba[:2] == ['host replication replicator 127.0.0.1/32 scram-sha-256', 'host all all samenet scram-sha-256']
           - patroni_expected_names == ['pg-alpha', 'pg-bravo', 'pg-charlie']
       no_log: true
       when: inventory_hostname in groups['postgresql']
@@ -78,13 +93,31 @@
       ansible.builtin.assert:
         that:
           - "'port 8013' in proxy_text"
-          - "'GET /primary' in proxy_text"
-          - "'GET /replica' in proxy_text"
-          - "'stats enable' not in proxy_text"
-          - "'keepalive' not in proxy_text"
+          - "('GET uri /primary' if haproxy_cdc_profile else 'GET /primary') in proxy_text"
+          - "('GET uri /replica' if haproxy_cdc_profile else 'GET /replica') in proxy_text"
+          - "('stats enable' in proxy_text) == haproxy_cdc_profile"
+          - "('option clitcpka' in proxy_text) == haproxy_cdc_profile"
+          - "not haproxy_cdc_profile or 'bind 127.0.0.1:7000' in proxy_text"
+          - "not haproxy_cdc_profile or proxy_text.count('timeout client 7d') == 2"
+          - "not haproxy_cdc_profile or proxy_text.count('on-marked-down shutdown-sessions') == 2"
       vars:
         proxy_text: "{{ lookup('ansible.builtin.template', playbook_dir ~ '/../roles/haproxy/templates/haproxy.cfg.j2') }}"
       when: inventory_hostname in groups[haproxy_inventory_group]
+    - name: 로컬 HAProxy 구문 검사 파일 작성
+      ansible.builtin.copy:
+        content: "{{ lookup('ansible.builtin.template', playbook_dir ~ '/../roles/haproxy/templates/haproxy.cfg.j2') }}"
+        dest: "/tmp/home-pg-contract-{{ inventory_hostname }}.cfg"
+        mode: '0600'
+      when:
+        - contract_haproxy_binary is defined
+        - inventory_hostname in groups[haproxy_inventory_group]
+    - name: 로컬 HAProxy 실행 파일로 렌더링 검증
+      ansible.builtin.command:
+        argv: ["{{ contract_haproxy_binary }}", -c, -f, "/tmp/home-pg-contract-{{ inventory_hostname }}.cfg"]
+      changed_when: false
+      when:
+        - contract_haproxy_binary is defined
+        - inventory_hostname in groups[haproxy_inventory_group]
     - name: HAProxy의 자기 노드와 외부 노드 접속 경로 확인
       ansible.builtin.assert:
         that:

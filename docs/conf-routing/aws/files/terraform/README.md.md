@@ -8,6 +8,8 @@
 
 platform 로컬 입력의 미확정 값을 합의한 값으로 채웠으며 state·데이터 버킷의 구분과 generation/release의 경로 의미를 안내한다. 사용자의 apply 이후 AWS 상태 확인과 EIP 교체 계획 수정 후 No changes를 기록한다. 실제 서비스 통신 완료를 뜻하지 않는다.
 
+run-platform.ps1의 통합 실행과 PlanOnly 사용법을 안내한다. 기본 실행도 계획 표시 후 APPLY 입력이 있어야 실제 적용하며, TerraformPath로 도구 경로를 지정할 수 있다.
+
 웹·SSH·WireGuard 출발지 분리와, OIDC 문서만 공개하고 서비스 경로를 제한하는 후속 Nginx 요구사항을 설명한다.
 
 [Terraform 검증 기록](../../../../aws/terraform-validation.md)을 따른다. 실제 AWS 적용·Ansible 실행·통신 성공을 증명하는 문서가 아니다.
