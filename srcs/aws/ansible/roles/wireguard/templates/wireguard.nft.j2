@@ -1,0 +1,26 @@
+# Own table only; Nginx creates local TCP sockets, not forwarded packets.
+table inet metaverse_wg
+delete table inet metaverse_wg
+table inet metaverse_wg {
+  chain input {
+    type filter hook input priority -10; policy accept;
+    ip saddr {{ wg_home_public_cidr }} udp dport {{ wg_port }} accept
+    udp dport {{ wg_port }} drop
+    iifname "{{ wg_interface }}" ct state established,related accept
+    iifname "{{ wg_interface }}" ip protocol icmp accept
+    iifname "{{ wg_interface }}" drop
+  }
+  chain forward {
+    type filter hook forward priority -10; policy accept;
+    iifname "{{ wg_interface }}" drop
+    oifname "{{ wg_interface }}" drop
+  }
+{% if inventory_hostname in groups['bastion'] %}
+  chain output {
+    type filter hook output priority -10; policy accept;
+    oifname "wg-data" ip daddr { {{ wg_kafka_addresses | join(', ') }} } tcp dport {{ kafka_proxy_backend_port }} accept
+    oifname "wg-data" ip daddr { {{ wg_kafka_addresses | join(', ') }} } ip protocol icmp accept
+    oifname "wg-data" drop
+  }
+{% endif %}
+}

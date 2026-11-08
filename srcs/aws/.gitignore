@@ -1,0 +1,17 @@
+.terraform/
+.venv/
+*.tfstate
+*.tfstate.*
+*.tfplan
+*.tfvars
+*.tfvars.json
+*.retry
+*.pem
+*.key
+hosts.local.yml
+secrets.local.yml
+.local/
+*.local.hcl
+*.local.tf
+crash.log
+*.plan.txt

@@ -99,7 +99,7 @@ Patroni의 etcd 접속 목록은 자기 멤버만 내부 주소를 쓰고 `use_p
 
 이번 접속 경로 검증 자료는 `/tmp/pg-local-routing-contracts-wqj76pzl/results.json`, `/tmp/pg-local-routing-check-l84x4h3v/results.json`, `/tmp/etcd-query-health-wetbc5qx/results.json`에 있다. 임시 etcd 3개 프로세스와 TCP 전달기는 검증 후 종료했다. 운영 서버에 배포하거나 기존 클러스터 데이터를 삭제하지 않았다.
 
-## 아직 확인하지 않은 운영 범위
+## 2026-11-05 당시 확인하지 않은 운영 범위
 
 - 실제 `.201`·`.202`·`.203`의 PostgreSQL·Patroni·HAProxy 설치·systemd 기동, 수정 코드로 etcd 재실행, WSL 재부팅 및 AWS EC2 배포.
 - 위 DB 포트 임시 TCP·etcd 관측을 제외한 나머지 Windows portproxy 경로와 실제 DB·HAProxy 연결, 보안 그룹·방화벽.
@@ -108,3 +108,38 @@ Patroni의 etcd 접속 목록은 자기 멤버만 내부 주소를 쓰고 `use_p
 - DB 계정 회전, 운영 데이터·주소·경로 이전, 버전 업그레이드, 노드 증설.
 
 문서와 입력 검사가 이런 운영 시험을 대신하지 않는다. [실행 안내](../../srcs/ansible/README.md) · [파일 지도](kafka-files.md) · [통합 라우팅](../conf-routing/ROUTING-README.md).
+
+## 2026-11-08 실제 홈서버와 배포 코드 대조
+
+기준 브랜치 `infra;#3`, HEAD `496148679a7f14ffee3524eb3b2e4bf326d41f3b`. 기존 AWS 변경과 원자료 삭제는 보존했다. 기존 Windows SSH 연결을 통해 WSL의 서비스·선별한 설정·SQL 카탈로그를 읽었다. 비밀번호·개인키는 복사하지 않았다. 이번 수정본을 운영 서버에 실행하지 않았다.
+
+| 실제 관측 | 배포 코드 반영 |
+| --- | --- |
+| .201/.202/.203 PostgreSQL 18.6, Patroni 4.1.5, HAProxy 3.2.26. .202 Primary, 나머지 streaming·quorum, lag 0, 같은 system identifier | 버전·기존 클러스터 주소 유지. 현재 Primary를 고정하지 않음 |
+| sync_replication_slots=on, ads/metaverse ignore_slots 항목 | 홈서버 동적 설정 override로 반영. 공통/AWS 기본값 유지 |
+| loopback replicator와 samenet SCRAM HBA가 기존 규칙 앞에 있음 | 홈서버 추가 HBA 입력으로 반영. 사용자 비밀번호 인증 유지 |
+| pg-slotsync 서비스와 역할 변경 callback, 종료 전 drain hook | 실제 Bash 파일을 그대로 가져와 wrapper·환경 파일·unit 배포 연결. Unix socket peer 인증을 사용하므로 비밀번호 복사 불필요 |
+| Primary의 streaming 물리 슬롯만 synchronized_standby_slots에 포함 | 2초 주기 조회·변경 시 ALTER SYSTEM/reload. 허용 목록의 오래된 failover 논리 슬롯 정리와 논리 walsender 종료 동작 유지 |
+| HAProxy loopback 5000/5001, 통계 7000, SQL timeout 7d, TCP keepalive, 실패 시 기존 연결 종료 | 홈서버 프로필에 반영. 내부 SQL 검사도 같은 DB 노드에서 실행. 게임 서버 검사에는 외부 경로 필요 오류 추가 |
+| postgres DB와 postgres/replicator 역할만 존재, publication·논리 슬롯 없음 | ads/metaverse DB·논리 슬롯을 생성한 것처럼 표시하지 않음. 앱 스키마·CDC 구축은 별도 |
+
+helper SHA256은 `70195e14a8fa21dc4d0d1fdd3fe84fde44bf4d3b05dd0aac3d10ae11ae8531da`로 실제 .202 파일과 일치한다. `STALE_SLOT_ALLOW`는 ads_outbox_slot·ads_e2e_slot·metaverse_outbox_slot이다. Standby의 logical/failover/not-synced/inactive 슬롯만 정리하며, 종료 훅은 Primary의 해당 논리 슬롯 walsender만 대상으로 한다. 이 동작이 실행될 수 있으므로 단순 상태 조회 스크립트와 구분한다. 비활성화 변수는 기존 서비스의 자동 삭제 기능이 아니다.
+
+| 이번 로컬 검증 | 결과 |
+| --- | --- |
+| ansible-core 2.21.0 문법 검사 | 홈서버 postgresql·verify-postgresql·site·verify-game-postgresql-access와 AWS postgresql·verify-postgresql 6개 통과. 모의 inventory에서 Kafka/game 그룹 누락 경고는 해당 대상 미선택 때문 |
+| 기존 기본 프로필·AWS 프로필 계약 | 각 7개 모의 호스트 실패 0. 홈서버 확장을 켜지 않은 기존 설정 유지 확인 |
+| 홈서버 colocated 계약 | 실제 홈서버 변수, callback·HBA·DCS·HAProxy 렌더링 검사 통과. HAProxy 3.2.26 -c도 세 설정 모두 통과 |
+| helper 구문·분기 | bash -n 통과. 가짜 curl/psql로 변경 없는 Primary, 변경된 Primary, Standby 제한 정리, 빈 허용 목록, 종료 훅, 잘못된 허용 이름의 6경우 통과 |
+| 문서 대조 | 변경 소스의 파일별 문서·목록을 갱신. Bash 파일 LF 보존 규칙 포함 120개 소스에 120개 문서 대응 |
+
+계약 검사 예시(WSL/Linux, srcs/ansible에서):
+
+```bash
+ANSIBLE_CONFIG=ansible.cfg ANSIBLE_ROLES_PATH="$PWD/roles" ansible-playbook \
+  -i tests/postgresql-inventory.yml tests/postgresql-contracts.yml \
+  -e contract_layout=colocated -e '{"contract_live_home":true}' \
+  -e contract_haproxy_binary=/opt/haproxy-3.2.26/sbin/haproxy
+```
+
+운영 서버를 재배포·재시작하지 않았고, 장애 전환·백업 복원·앱 연결·CDC 데이터 전달은 시험하지 않았다. localhost HAProxy의 성공이 게임 서버에서의 접속 성공을 뜻하지 않는다. 기존 관리 기록 검사는 그대로 유지하며 기록 없는 운영 데이터를 자동 채택하거나 초기화하지 않는다.

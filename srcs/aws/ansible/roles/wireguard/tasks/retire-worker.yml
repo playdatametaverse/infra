@@ -1,0 +1,65 @@
+---
+- name: Require all workers for legacy cleanup
+  ansible.builtin.assert:
+    that:
+      - not ansible_check_mode
+      - ansible_play_hosts_all | sort == groups['workers'] | sort
+      - ansible_facts.distribution == 'Ubuntu'
+      - ansible_facts.distribution_version == '24.04'
+
+- name: Detect old project tunnel
+  ansible.builtin.stat:
+    path: /etc/wireguard/wg-data.conf
+  register: wg_legacy_conf
+
+- name: Check ownership before retiring an existing tunnel
+  when: wg_legacy_conf.stat.exists
+  block:
+    - ansible.builtin.slurp:
+        src: /etc/wireguard/wg-data.conf
+      register: wg_legacy_content
+      no_log: true
+    - ansible.builtin.assert:
+        that:
+          - "'Managed by Ansible. SaveConfig is deliberately omitted' in (wg_legacy_content.content | b64decode)"
+        fail_msg: Existing wg-data.conf is not owned by this project; inspect manually.
+      no_log: true
+    - name: Stop and disable the old worker tunnel
+      ansible.builtin.systemd_service:
+        name: wg-quick@wg-data
+        state: stopped
+        enabled: false
+
+- name: Detect the project's old firewall service
+  ansible.builtin.stat:
+    path: /etc/systemd/system/metaverse-wireguard-firewall.service
+  register: wg_legacy_service
+
+- name: Remove only the legacy project firewall
+  when: wg_legacy_service.stat.exists
+  block:
+    - ansible.builtin.systemd_service:
+        name: metaverse-wireguard-firewall
+        state: stopped
+        enabled: false
+    - ansible.builtin.command: nft list tables
+      register: wg_legacy_tables
+      changed_when: false
+    - ansible.builtin.command: nft delete table inet metaverse_wg
+      when: "'table inet metaverse_wg' in wg_legacy_tables.stdout_lines"
+      changed_when: true
+
+- name: Remove only obsolete project settings, preserving keys and Kubernetes sysctls
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: absent
+  loop:
+    - /etc/wireguard/wg-data.conf
+    - /etc/wireguard/metaverse.nft
+    - /etc/systemd/system/wg-quick@wg-data.service.d/firewall.conf
+    - /etc/systemd/system/metaverse-wireguard-firewall.service
+    - /etc/sysctl.d/80-metaverse-wireguard.conf
+
+- name: Reload unit definitions after removing legacy services
+  ansible.builtin.systemd_service:
+    daemon_reload: true

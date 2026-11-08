@@ -1,0 +1,5 @@
+# Account-1. This bucket must be different from the pipeline data bucket.
+bucket_name = "REPLACE_UNIQUE_STATE_BUCKET"
+region = "ap-northeast-2"
+profile = "REPLACE_ACCOUNT_1_PROFILE"
+account_id = "REPLACE_ACCOUNT_1_ID"

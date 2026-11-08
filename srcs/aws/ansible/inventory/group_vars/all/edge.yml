@@ -1,0 +1,54 @@
+---
+# Agreed ranges. AWS keys are generated on their EC2 and never stored here.
+wg_port: 51825
+wg_mtu: 1380
+wg_home_public_cidr: 222.112.208.69/32
+wg_interface: "{{ 'wg-app' if inventory_hostname in groups['nginx'] else 'wg-data' }}"
+wg_addresses:
+  nginx-1: 10.200.0.1
+  bastion-1: 10.200.1.1
+wg_app_addresses: [10.200.0.199, 10.200.0.200]
+wg_kafka_addresses: [10.200.1.201, 10.200.1.202, 10.200.1.203]
+# Home-generated public keys supplied by the operator; private keys stay on WSL.
+wg_app_home_peers:
+  - address: 10.200.0.199
+    public_key: "MAZ1KeL2YCzvtnN5SwkdtdeOGcS3cH7lhiEYR2k5KCY="
+  - address: 10.200.0.200
+    public_key: "h4sfLVKR/4fH1Xo/GaB4vVC/PMcD2sIl1fnvSEktGm4="
+# Kafka home peers initiate to the bastion EIP.
+wg_kafka_home_peers:
+  - address: 10.200.1.201
+    public_key: "ZUx+BYVMLtj4pOR4tU8cJAulOzv5S2fyweeDubgq8Hg="
+  - address: 10.200.1.202
+    public_key: "Tylw5JixxxcAN17rCIJunMVaPDuZ6Qm8t8K/g7i0/04="
+  - address: 10.200.1.203
+    public_key: "IBgGPwVqL3jAjPDm4FvgKgWp3XJHnVNsLiOWMNt+thk="
+# Match Terraform inventory.kafka_proxy; workers need no WireGuard identity.
+kafka_proxy_host: "{{ hostvars[groups['bastion'][0]].private_ip }}"
+kafka_proxy_allowed_cidrs: [10.83.10.0/24, 10.84.10.0/24, 10.85.10.0/24]
+kafka_proxy_backend_port: 9094
+kafka_proxy_brokers:
+  - {id: '201', address: 10.200.1.201, port: 19092}
+  - {id: '202', address: 10.200.1.202, port: 19093}
+  - {id: '203', address: 10.200.1.203, port: 19094}
+# Enable only after home WireGuard + AWS Kafka listeners/advertised addresses exist.
+kafka_verify_home: false
+
+nginx_domain: bootcampmetaverse.site
+nginx_allowed_cidrs:
+  - 222.112.208.66/32
+  - 222.112.208.67/32
+  - 222.112.208.68/32
+  - 222.112.208.69/32
+  - 222.112.208.70/32
+  - 222.112.208.71/32
+  - 222.112.208.72/32
+# DNS record/certificate setup is deferred. No self-signed certificate is issued.
+nginx_tls_enabled: false
+nginx_certificate: /etc/nginx/tls/fullchain.pem
+nginx_certificate_key: /etc/nginx/tls/privkey.pem
+# Enable only after home peers and real app ports have been checked.
+nginx_proxy_enabled: false
+nginx_routes: []
+# Later example: [{path: '/', target: 'http://10.200.0.199:8000'}]
+# OIDC documents are not published until Kubernetes has supplied the real keys.

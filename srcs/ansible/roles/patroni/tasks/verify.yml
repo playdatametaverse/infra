@@ -1,4 +1,13 @@
 ---
+- name: 선택한 슬롯 동기화 서비스 상태 조회
+  ansible.builtin.command:
+    argv: [systemctl, is-active, pg-slotsync.service]
+  register: patroni_slotsync_status
+  changed_when: false
+  check_mode: false
+  failed_when: patroni_slotsync_status.rc != 0 or patroni_slotsync_status.stdout | trim != 'active'
+  when: patroni_slotsync_enabled
+
 - name: 세 노드와 Primary 상태 확인
   ansible.builtin.import_tasks: health.yml
 
@@ -63,3 +72,5 @@
       - patroni_verified_config.json.synchronous_node_count == patroni_synchronous_node_count
       - patroni_verified_config.json.synchronous_mode_strict == patroni_synchronous_mode_strict
       - patroni_verified_config.json.postgresql.parameters.synchronous_commit == 'on'
+      - not patroni_slotsync_enabled or patroni_verified_config.json.postgresql.parameters.sync_replication_slots | default('off') == 'on'
+      - patroni_verified_config.json | combine(patroni_dynamic_config, recursive=true) == patroni_verified_config.json

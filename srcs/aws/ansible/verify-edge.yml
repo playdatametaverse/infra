@@ -1,0 +1,85 @@
+---
+- name: Verify AWS WireGuard without changing configuration
+  hosts: bastion:nginx
+  become: true
+  gather_facts: false
+  any_errors_fatal: true
+  tasks:
+    - name: Check persistent services
+      ansible.builtin.command:
+        argv: [systemctl, is-enabled, "{{ item }}"]
+      loop: ["wg-quick@{{ wg_interface }}", metaverse-wireguard-firewall]
+      changed_when: false
+    - name: Check running services
+      ansible.builtin.command:
+        argv: [systemctl, is-active, "{{ item }}"]
+      loop: ["wg-quick@{{ wg_interface }}", metaverse-wireguard-firewall]
+      changed_when: false
+    - name: Check interface without dumping private keys
+      ansible.builtin.command: "wg show {{ wg_interface }} public-key"
+      changed_when: false
+    - name: Check scoped firewall table
+      ansible.builtin.command: nft list table inet metaverse_wg
+      changed_when: false
+
+- name: Verify private Kafka listeners and optionally home TCP reachability
+  hosts: bastion
+  become: true
+  gather_facts: false
+  tasks:
+    - ansible.builtin.command: nginx -t
+      changed_when: false
+    - ansible.builtin.command: "systemctl {{ item }} nginx"
+      loop: [is-active, is-enabled]
+      changed_when: false
+    - name: Check home Kafka listeners only when explicitly ready
+      ansible.builtin.wait_for:
+        host: "{{ item.address }}"
+        port: "{{ kafka_proxy_backend_port }}"
+        connect_timeout: 3
+        timeout: 10
+      loop: "{{ kafka_proxy_brokers }}"
+      when: kafka_verify_home | bool
+
+- name: Verify worker private TCP paths and absence of the old tunnel
+  hosts: workers
+  become: true
+  gather_facts: false
+  tasks:
+    - ansible.builtin.command: ip -j link show
+      register: kafka_worker_links
+      changed_when: false
+    - ansible.builtin.assert:
+        that:
+          - "'wg-data' not in (kafka_worker_links.stdout | from_json | map(attribute='ifname') | list)"
+    - name: Check TCP handshake to the private relay, not Kafka consumption
+      ansible.builtin.wait_for:
+        host: "{{ kafka_proxy_host }}"
+        port: "{{ item.port }}"
+        connect_timeout: 3
+        timeout: 10
+      loop: "{{ kafka_proxy_brokers }}"
+
+- name: Verify Nginx without changing configuration
+  hosts: nginx
+  become: true
+  gather_facts: false
+  tasks:
+    - name: Check configuration
+      ansible.builtin.command: nginx -t
+      changed_when: false
+    - name: Check persistent Nginx service
+      ansible.builtin.command: systemctl is-enabled nginx
+      changed_when: false
+    - name: Check local health
+      ansible.builtin.uri:
+        url: http://127.0.0.1/healthz
+        use_proxy: false
+        status_code: 200
+    - name: Check application access restriction
+      ansible.builtin.uri:
+        url: http://127.0.0.1/
+        headers:
+          Host: "{{ nginx_domain }}"
+        use_proxy: false
+        status_code: 403

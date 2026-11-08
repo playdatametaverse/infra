@@ -1,0 +1,14 @@
+# Optional stack: execute only when moving PostgreSQL to AWS.
+name = "REPLACE_PROJECT_PREFIX"
+region = "ap-northeast-2"
+profile = "REPLACE_ACCOUNT_2_PROFILE"
+account_id = "REPLACE_ACCOUNT_2_ID"
+vpc_id = "REPLACE_FROM_PLATFORM_POSTGRESQL_NETWORK"
+subnet_id = "REPLACE_FROM_PLATFORM_POSTGRESQL_NETWORK"
+az_id = "REPLACE_COMMON_AZ_ID"
+ami_id = "REPLACE_UBUNTU_24_04_AMD64_AMI"
+public_key = "REPLACE_SSH_PUBLIC_KEY"
+bastion_cidr = "REPLACE_BASTION_PRIVATE_IP/32"
+# These are the actual sources after routing/SNAT, not invented home LAN ranges.
+client_cidrs = ["REPLACE_CONFIRMED_APP_OR_CDC_SOURCE/32"]
+# Defaults: three private t3.small, Standard credits, 20 GiB root + 50 GiB data each.

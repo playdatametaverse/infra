@@ -16,6 +16,7 @@ haproxy_inventory_group: haproxy
 postgresql_inventory_group: postgresql
 
 haproxy_bind_host: 0.0.0.0
+haproxy_cdc_profile: false
 haproxy_rw_port: 5000
 haproxy_ro_port: 5001
 # 내장 기본값이 아니라 HAProxy 공식 기본 구성 예제의 시작값이다.

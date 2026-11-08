@@ -1,0 +1,43 @@
+---
+# Local-only: ansible-playbook -i inventory/hosts.example.yml tests/kafka-proxy.yml
+- name: Render and check the two home-facing peers and private TCP relay
+  hosts: bastion:nginx
+  connection: local
+  gather_facts: false
+  vars:
+    test_output: "{{ playbook_dir }}/../.local/kafka-proxy-check/rendered/{{ inventory_hostname }}"
+    # Public synthetic fixture, never a deployed private key.
+    wg_key_file:
+      content: "{{ ('A' * 43 ~ '=') | b64encode }}"
+  tasks:
+    - ansible.builtin.assert:
+        that:
+          - wg_addresses.keys() | sort == ['bastion-1', 'nginx-1']
+          - wg_app_home_peers | length == 2
+          - wg_kafka_home_peers | length == 3
+          - kafka_proxy_brokers | map(attribute='port') | list == [19092, 19093, 19094]
+    - ansible.builtin.file:
+        path: "{{ test_output }}"
+        state: directory
+        mode: '0700'
+    - ansible.builtin.template:
+        src: "{{ playbook_dir }}/../roles/wireguard/templates/{{ item }}.j2"
+        dest: "{{ test_output }}/{{ item }}"
+        mode: '0600'
+      loop: [wg.conf, wireguard.nft]
+    - ansible.builtin.set_fact:
+        rendered_wg: "{{ lookup('ansible.builtin.template', playbook_dir ~ '/../roles/wireguard/templates/wg.conf.j2') }}"
+    - ansible.builtin.assert:
+        that:
+          - (rendered_wg | regex_findall('\\[Peer\\]') | length) == (3 if inventory_hostname in groups['bastion'] else 2)
+          - "'PersistentKeepalive' not in rendered_wg"
+          - "'10.200.1.11/32' not in rendered_wg"
+          - "('PublicKey = ' ~ item.public_key) in rendered_wg"
+          - "('AllowedIPs = ' ~ item.address ~ '/32') in rendered_wg"
+      loop: "{{ wg_kafka_home_peers if inventory_hostname in groups['bastion'] else wg_app_home_peers }}"
+    - name: Render bastion Nginx with three fixed broker targets
+      ansible.builtin.template:
+        src: "{{ playbook_dir }}/../roles/nginx_kafka/templates/nginx.conf.j2"
+        dest: "{{ test_output }}/nginx.conf"
+        mode: '0600'
+      when: inventory_hostname in groups['bastion']

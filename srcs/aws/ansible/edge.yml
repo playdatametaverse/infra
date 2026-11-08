@@ -1,0 +1,64 @@
+---
+- name: Validate the complete deployment before changing any host
+  hosts: bastion:nginx:workers
+  gather_facts: false
+  any_errors_fatal: true
+  tasks:
+    - ansible.builtin.assert:
+        that:
+          - not ansible_check_mode
+          - ansible_play_hosts_all | sort == (groups['bastion'] + groups['nginx'] + groups['workers']) | unique | sort
+        fail_msg: Run the full edge inventory without --limit or --check.
+
+# Workers only clean up this project's old tunnel; Kubernetes forwarding stays on.
+- name: Retire legacy worker WireGuard
+  hosts: workers
+  become: true
+  any_errors_fatal: true
+  tasks:
+    - ansible.builtin.include_role:
+        name: wireguard
+        tasks_from: retire-worker
+
+- name: Validate inventory and prepare AWS WireGuard keys
+  hosts: bastion:nginx
+  become: true
+  any_errors_fatal: true
+  pre_tasks:
+    - name: Require the complete AWS edge inventory
+      ansible.builtin.assert:
+        that:
+          - groups['bastion'] | length == 1
+          - groups['nginx'] | length == 1
+          - groups['workers'] | length == 3
+          - ansible_play_hosts_all | sort == (groups['bastion'] + groups['nginx']) | unique | sort
+          - ansible_facts.distribution == 'Ubuntu'
+          - ansible_facts.distribution_version == '24.04'
+          - not ansible_check_mode
+        fail_msg: Run the full inventory without --limit or --check; use --syntax-check for local validation.
+  tasks:
+    - name: Prepare stable keys without configuring peers yet
+      ansible.builtin.include_role:
+        name: wireguard
+        tasks_from: prepare
+
+- name: Configure home-facing AWS tunnels
+  hosts: bastion:nginx
+  become: true
+  any_errors_fatal: true
+  roles:
+    - wireguard
+
+- name: Configure private Kafka TCP relay
+  hosts: bastion
+  become: true
+  any_errors_fatal: true
+  roles:
+    - nginx_kafka
+
+- name: Configure Nginx maintenance or application ingress
+  hosts: nginx
+  become: true
+  any_errors_fatal: true
+  roles:
+    - nginx_edge

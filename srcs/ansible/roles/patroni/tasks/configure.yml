@@ -7,6 +7,65 @@
     group: "{{ postgresql_group }}"
     mode: '0700'
 
+- name: 홈서버 슬롯 동기화 도구 준비
+  when: patroni_slotsync_enabled
+  block:
+    - name: 슬롯 동기화 HTTP 조회 도구 설치
+      ansible.builtin.apt:
+        name: curl
+        state: present
+
+    - name: 슬롯 동기화 파일 변경 확인
+      ansible.builtin.template:
+        src: "{{ item.src }}"
+        dest: "{{ item.dest }}"
+        owner: "{{ item.owner }}"
+        group: "{{ item.group }}"
+        mode: "{{ item.mode }}"
+      check_mode: true
+      register: patroni_slotsync_preview
+      loop: &slotsync_templates
+        - {src: pg-slotsync.j2, dest: /usr/local/bin/pg-slotsync, owner: root, group: root, mode: '0755'}
+        - {src: slotsync.env.j2, dest: "{{ patroni_config_dir }}/slotsync.env", owner: "{{ postgresql_user }}", group: "{{ postgresql_group }}", mode: '0600'}
+        - {src: pg-slotsync.service.j2, dest: /etc/systemd/system/pg-slotsync.service, owner: root, group: root, mode: '0644'}
+
+    - name: 슬롯 동기화 실행 코드 변경 확인
+      ansible.builtin.copy:
+        src: standby-slots-sync
+        dest: /usr/local/bin/standby-slots-sync
+        owner: root
+        group: root
+        mode: '0755'
+      check_mode: true
+      register: patroni_slotsync_script_preview
+
+    - name: 슬롯 동기화 재시작 필요 상태 보존
+      ansible.builtin.copy:
+        content: "slotsync changed\n"
+        dest: "{{ patroni_config_dir }}/slotsync-restart-required"
+        owner: root
+        group: root
+        mode: '0600'
+      when: patroni_slotsync_preview.changed or patroni_slotsync_script_preview.changed
+
+    - name: 관측한 슬롯 동기화 실행 코드 배치
+      ansible.builtin.copy:
+        src: standby-slots-sync
+        dest: /usr/local/bin/standby-slots-sync
+        owner: root
+        group: root
+        mode: '0755'
+        validate: /bin/bash -n %s
+
+    - name: 슬롯 동기화 환경과 서비스 배치
+      ansible.builtin.template:
+        src: "{{ item.src }}"
+        dest: "{{ item.dest }}"
+        owner: "{{ item.owner }}"
+        group: "{{ item.group }}"
+        mode: "{{ item.mode }}"
+      loop: *slotsync_templates
+
 - name: 최초 기동 이전에 클러스터 식별 기록 보존
   ansible.builtin.copy:
     content: "{{ patroni_expected_manifest | to_nice_json }}\n"

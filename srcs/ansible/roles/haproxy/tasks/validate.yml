@@ -9,6 +9,9 @@
       - haproxy_source_sha256 is match('^[a-f0-9]{64}$')
       - haproxy_source_url is match('^https://[^\s]+$')
       - haproxy_bind_host is match('^[A-Za-z0-9._-]+$')
+      - haproxy_cdc_profile is boolean
+      - not haproxy_cdc_profile or haproxy_bind_host == '127.0.0.1'
+      - not haproxy_cdc_profile or inventory_hostname in groups[postgresql_inventory_group]
       - haproxy_service_name is match('^[a-zA-Z0-9_-]+$')
       - haproxy_user is match('^[a-z_][a-z0-9_-]*$')
       - haproxy_group is match('^[a-z_][a-z0-9_-]*$')

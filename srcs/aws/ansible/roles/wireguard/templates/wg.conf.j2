@@ -1,0 +1,13 @@
+# Managed by Ansible. SaveConfig is deliberately omitted to preserve desired peers.
+[Interface]
+Address = {{ wg_addresses[inventory_hostname] }}/32
+ListenPort = {{ wg_port }}
+PrivateKey = {{ wg_key_file.content | b64decode | trim }}
+MTU = {{ wg_mtu }}
+
+{% set home_peers = wg_app_home_peers if inventory_hostname in groups['nginx'] else (wg_kafka_home_peers if inventory_hostname in groups['bastion'] else []) %}
+{% for peer in home_peers %}
+[Peer]
+PublicKey = {{ peer.public_key }}
+AllowedIPs = {{ peer.address }}/32
+{% endfor %}

@@ -45,7 +45,7 @@ DB 비밀번호는 예제의 `null`을 그대로 사용하지 않는다. 추적�
 | Kafka 브로커 / 컨트롤러 | 9097 → 9092 / 9098 → 9093 |
 | PostgreSQL / Patroni | 5437 → 5432 / 8013 → 8008 |
 | etcd 클라이언트 / 멤버 간 | 2384 → 2379 / 2385 → 2380 |
-| HAProxy 쓰기 / 읽기 | 5005 → 5000 / 5006 → 5001 |
+| HAProxy 쓰기 / 읽기 / 통계 | 외부 전달 사용 안 함, WSL 127.0.0.1:5000 / 5001 / 7000 |
 
 포트 프록시와 방화벽은 이 Ansible이 만들지 않는다. PostgreSQL의 허용 CIDR은 Windows LAN 주소를 추측해서 넣지 않고, 실제 전달 경로에서 수신 측 WSL이 관측한 출발지를 사용한다. 각 WSL의 5432에 임시 TCP 수신을 두고 다른 두 노드에서 Windows 5437로 접속하는 6방향 검사를 통해 다음 주소를 확인했다.
 
@@ -57,9 +57,9 @@ DB 비밀번호는 예제의 `null`을 그대로 사용하지 않는다. 추적�
 
 이 목록은 복제 계정의 물리 복제 연결과 관리 계정의 `postgres` DB 연결을 허용한다. HAProxy 경유 SQL 검증도 같은 관리 계정·DB를 사용하므로 DB가 보는 출발지가 위 주소와 같으면 이 규칙을 사용한다. `postgresql_client_cidrs: []`는 유지하며 앱 계정·다른 DB를 위한 추가 허용은 별도로 정한다. WSL 네트워크나 전달 경로가 바뀌면 출발지를 다시 관측해 해당 노드의 host_vars를 갱신해야 한다. 이번 TCP 관측은 PostgreSQL 설치·인증·복제 또는 HAProxy 동작의 완료 검증이 아니다.
 
-같은 인벤토리 호스트 안의 etcd·Patroni·PostgreSQL에 접속할 때는 WSL 내부 주소와 수신 포트를 사용한다. 기본 전체 수신에서는 자기 etcd를 127.0.0.1:2379, 자기 Patroni를 127.0.0.1:8008, 같은 노드의 HAProxy가 사용하는 자기 DB를 127.0.0.1:5432로 연결한다. 다른 노드에는 기존 Windows LAN 광고 주소와 +5 포트를 사용하며 특정 수신 주소를 지정하면 로컬 접속도 그 주소를 따른다.
+같은 인벤토리 호스트 안의 etcd·Patroni·PostgreSQL에 접속할 때는 WSL 내부 주소와 수신 포트를 사용한다. 기본 전체 수신에서는 자기 etcd를 127.0.0.1:2379, 자기 Patroni를 127.0.0.1:8008, 같은 노드의 HAProxy가 사용하는 자기 DB를 127.0.0.1:5432로 연결한다. 다른 노드에는 기존 Windows LAN 광고 주소와 +5 포트를 사용한다. 홈서버 HAProxy 자체의 수신은 실제 환경대로 loopback 전용이며 게임 서버가 DB 노드의 5005/5006으로 직접 접속하는 경로는 제공하지 않는다.
 
-etcd의 광고 멤버 목록과 기존 cluster.json은 바꾸지 않고 조회용 목록만 노드별로 구분한다. Patroni는 노드별 etcd 접속 목록에 `use_proxies: true`를 적용해 자동 검색으로 자기 Windows 주소가 다시 선택되지 않게 한다. 자기 노드가 PostgreSQL 리더이면 관리 API도 로컬 주소를 사용한다. HAProxy의 외부 읽기·쓰기 SQL 검사는 해당 프록시와 다른 PostgreSQL 노드에 위임하므로 Windows 전달 경로 검증을 유지한다. 같은 장비의 서비스 그룹은 같은 인벤토리 호스트 이름에 배정해야 한다.
+etcd의 광고 멤버 목록과 기존 cluster.json은 바꾸지 않고 조회용 목록만 노드별로 구분한다. Patroni는 노드별 etcd 접속 목록에 `use_proxies: true`를 적용한다. 자기 노드가 PostgreSQL 리더이면 관리 API도 로컬 주소를 사용한다. loopback HAProxy의 읽기·쓰기 SQL 검사는 해당 프록시가 있는 DB 노드에 위임한다. 같은 장비의 서비스 그룹은 같은 인벤토리 호스트 이름에 배정한다.
 
 ## 실행 파일
 
@@ -71,13 +71,13 @@ etcd의 광고 멤버 목록과 기존 cluster.json은 바꾸지 않고 조회�
 | [verify-kafka.yml](verify-kafka.yml) | 설치·설정 적용 없이 기존 Java·Kafka 상태 확인 |
 | [verify-game-access.yml](verify-game-access.yml) | `.199`·`.200`에서 각 브로커의 Windows `9097` TCP 접속 검사 |
 | [verify-postgresql.yml](verify-postgresql.yml) | etcd·Patroni·DB·HAProxy 상태와 프록시 경유 SQL 역할 조회 |
-| [verify-game-postgresql-access.yml](verify-game-postgresql-access.yml) | `.199`·`.200`에서 HAProxy `5005·5006` TCP 접속 검사 |
+| [verify-game-postgresql-access.yml](verify-game-postgresql-access.yml) | 외부 프록시가 구성된 경우 TCP 검사. 현재 loopback 구성에서는 접속 시도 전에 경로 미구성으로 중단 |
 
 구축은 접속 전 입력 검사 → Java 경로 준비 → Kafka 실행 변수 준비·기존 데이터 검사 → Java 설치 → Kafka 설치·설정·기동 순서다. 이미 마친 준비를 내부 작업에서 반복하지 않는다. 순차 재시작 뒤에는 서비스 시작 명령을 반복하지 않고 포트 응답·컨트롤러·복제 복구를 확인한다. 독립 검증 진입점은 필요한 Java 준비와 Kafka 입력 검사를 자체적으로 수행한다.
 
 게임 서버 검사는 앱 설정·패키지를 바꾸지 않는다. TCP 연결 검사이며 Kafka 메시지 발행·소비, 앱 동작 또는 Cloudflare 요청 경로를 검증하는 것은 아니다.
 
-PostgreSQL 구축은 전체 사전 검사 → etcd → PostgreSQL·Patroni 기동과 실제 DB 식별자 기록 → 동적 설정 → 필요한 DB 순차 재시작 → HAProxy → 조회 검증 순서다. 사전 검사에서 전용 런타임과 기존 DB·DCS의 식별자도 조회한다. PostgreSQL 패키지 설치만 실행하는 파일이 아니며, DB 운영에 필요한 나머지 구성을 함께 수행한다. HAProxy는 Primary·Replica 분기만 제공하고 통계 화면은 만들지 않는다.
+PostgreSQL 구축은 전체 사전 검사 → etcd → PostgreSQL·Patroni 및 선택한 슬롯 동기화 서비스 기동 → 식별자 기록·동적 설정 → 필요한 DB 순차 재시작 → HAProxy → 조회 검증 순서다. 기존 DB·DCS 식별자를 보존한다. 홈서버 HAProxy는 Primary·Replica 분기와 loopback 통계 화면을 제공한다.
 
 ```bash
 cd /mnt/c/database/srcs/ansible/home-server
@@ -114,6 +114,14 @@ ansible-playbook verify-game-postgresql-access.yml
 홈서버 실행 설정은 `inventory/hosts.yml`과 공통 `../roles`를 참조한다. 다른 서버 목록을 쓰려면 `-i`로 별도 인벤토리를 지정하고 같은 필수 변수 구조를 제공한다. [AWS 실행 안내](../aws/README.md)는 같은 PostgreSQL 구축 역할을 별도 인벤토리·클러스터 이름·직접 수신 포트로 호출한다.
 
 ## 재실행과 제한
+
+2026-11-08 `.201`·`.202`·`.203`의 PostgreSQL 18.6 / Patroni 4.1.5 실행 설정을 조회해 홈서버 변수와 공통 역할을 맞췄다. 당시 Primary는 `.202`이고 나머지 두 노드는 streaming 상태였지만, Primary 주소는 코드에 고정하지 않는다. `sync_replication_slots=on`, 두 논리 슬롯의 `ignore_slots`, 관측한 추가 HBA 규칙을 홈서버 변수에 둔다.
+
+`pg-slotsync` 서비스는 2초마다 Primary의 streaming 물리 슬롯 목록에 맞춰 `synchronized_standby_slots`를 갱신한다. Patroni 역할 변경 callback과 종료 전 `--drain-logical` hook도 배포한다. Standby에서는 허용 목록에 있는 비활성·미동기화 failover 논리 슬롯만 정리하고, 종료 전에는 해당 논리 슬롯의 walsender만 종료한다. 앱 데이터나 물리 슬롯을 삭제하는 도구가 아니다. 공통 기본값은 비활성화이며, 이미 설치된 서비스를 변수 변경만으로 제거하지는 않는다.
+
+HAProxy는 현재 환경처럼 각 DB 노드의 `127.0.0.1:5000/5001`에서만 받고, 통계는 `127.0.0.1:7000`이다. SQL 연결 7일 timeout, TCP keepalive, 역할 검사 실패 시 기존 연결 종료를 반영한다. 게임 서버의 외부 접속은 별도 앱용 프록시나 접속 경로가 필요하므로 현재 변수로 `verify-game-postgresql-access.yml`을 실행하면 그 이유를 표시하고 중단한다.
+
+실제 조회에서는 기본 `postgres` DB만 있었고 `ads`·`metaverse` DB, publication, 논리 슬롯은 없었다. `ignore_slots` 이름이 존재한다고 CDC가 완성된 것은 아니다. 이번 작업은 비밀번호를 복사하거나 서버를 재배포하지 않았으며, 상세 근거는 [검증 기록](../../../docs/ansinle/postgresql-validation.md)에 남긴다.
 
 세 노드 전체를 함께 지정한다. 최초 구성은 cluster ID·노드별 directory ID를 보존한 `kraft-bootstrap.json`을 먼저 모든 노드에 저장하고, 비어 있는 노드만 포맷한다. 재실행 시 남아 있는 동일 기록과 `meta.properties`를 대조한다.
 

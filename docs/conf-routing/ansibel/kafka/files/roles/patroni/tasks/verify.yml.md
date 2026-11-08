@@ -22,3 +22,7 @@ health 확인 후 pg_is_in_recovery·system identifier·버전·wal_level·ssl·
 ## 확인할 조건
 
 DB 쓰기와 재시작을 하지 않는다. SQL 비밀번호와 결과 처리는 no_log이며 system identifier 전체 일치는 공통 검증 playbook이 확인한다.
+
+## 현재 홈서버 반영 (2026-11-08)
+
+슬롯 동기화 활성화 시 `systemctl is-active pg-slotsync`와 DCS의 sync_replication_slots 활성화, 관리 대상 동적 설정 일치를 조회한다. 실제 논리 슬롯 생성이나 데이터 전달 성공을 증명하는 검사는 아니다.

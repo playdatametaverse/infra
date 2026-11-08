@@ -1,14 +1,16 @@
 # 홈서버와 AWS 전체 구성 계획
 
-작성일: 2026-11-04
+작성일: 2026-11-04 · AWS 목표 갱신: 2026-11-07
 
-지금까지 합의한 서버 배치와 데이터 흐름을 정리한다. 홈서버는 사설 IP별로 장비 한 대를 배정하며 총 8대다. AWS는 EC2 9대와 S3를 사용하는 구성안이며, 아직 전체 사양과 배포 구성을 확정하지 않았다.
+지금까지 합의한 서버 배치와 데이터 흐름을 정리한다. 홈서버는 사설 IP별로 장비 한 대를 배정하며 총 8대다. AWS는 기본 EC2 6대·S3·NAT 4개와 선택적 PostgreSQL 3대 구성을 작성했다. 실제 계정·주소 입력과 배포는 남아 있다.
 
 이 문서는 구축 계획이다. 문서에 적힌 연결·권한이 실제 서버에 적용됐거나 검증됐다는 뜻은 아니다. DB는 PostgreSQL을 사용하며, 이전에 언급한 MySQL을 대체한다.
 
 ## 전체 배치
 
-왼쪽은 홈서버, 오른쪽은 AWS다. 양방향은 `↔`, 단방향은 `→`로 표시한다. 관리·모니터링 연결은 그림 하단에 대상 범위로 묶어 표시하고, 배스천의 S3 점선은 평소 데이터 흐름이 아닌 사용 가능한 권한을 뜻한다.
+> 아래 PNG·SVG·draw.io 그림은 별도 Spark EC2를 두던 이전 9대 구성 참고다. 현재 목표는 EC2 6대와 Kubernetes 내부 Spark이며, 최신 배치·WireGuard·배스천 경유 수집 계획은 [AWS README](aws/README.md)를 따른다. 그림은 아직 갱신하지 않았다.
+
+아래 과거 그림의 왼쪽은 홈서버, 오른쪽은 AWS다. 양방향은 `↔`, 단방향은 `→`다. 배스천의 S3 점선도 과거 권한안이며 현재는 데이터 S3 권한을 부여하지 않는다. 최신 흐름은 본문과 AWS README를 따른다.
 
 ![홈서버 8대와 AWS EC2 9대 구성안 및 S3 전체 흐름도. Kafka와 Spark는 양방향으로 연결한다.](assets/architecture/home-aws-architecture.png)
 
@@ -48,17 +50,16 @@ Kafka와 PostgreSQL은 각각 별도의 클러스터이며 같은 장비 3대를
 | 역할 | EC2 수량 | 정해진 내용 |
 | --- | ---: | --- |
 | Nginx | 1대 | `t3.medium`, 도메인·API 요청 분기 |
-| 배스천 | 1대 | Nginx와 별도 EC2, AWS 서버 관리 접속 |
-| Kubernetes 마스터 | 1대 | Kubernetes·Spark 7대 구성의 일부 |
-| Kubernetes 워커 | 3대 | Kubernetes·Spark 7대 구성의 일부 |
-| Spark 클러스터 | 3대 | 위 마스터·워커와 별도의 EC2 3대 |
-| **합계** | **9대** | **AWS 배치·사양은 구성안 단계** |
+| 배스천 | 1대 | t3.small, 관리 접속·Kafka WireGuard 중계 |
+| Kubernetes 마스터 | 1대 | t3.2xlarge, kubeadm 제어 노드 |
+| Kubernetes 워커 | 3대 | 각각 t3.large, Spark Driver·Executor Pod 실행 |
+| **합계** | **6대** | **단일 물리 AZ, CPU Standard 고정, 실제 배포 전** |
 
-Kubernetes·Spark 영역은 마스터 1대 + 워커 3대 + Spark 3대, 총 7대다. 마스터·워커·Spark 사이의 상세 실행·제어 관계는 아직 정하지 않았다.
+Kubernetes는 제어 노드 1대와 워커 3대로 자체 구축한다. Spark Operator와 Driver·Executor Pod를 Kubernetes에서 실행하며 별도 Spark EC2는 두지 않는다.
 
-S3는 EC2 내부 디스크나 별도 EC2가 아니라 독립된 저장 서비스로 취급한다. Bronze·Silver·Gold는 모두 S3에 저장하며, 버킷을 나눌지 하나의 버킷 안에서 경로를 나눌지는 미정이다.
+S3는 EC2 내부 디스크가 아닌 독립된 저장 서비스다. 계정 1 데이터 버킷의 경로별로 Bronze·Silver·Gold·checkpoint·상태·실행 코드를 구분하며, Terraform state는 별도 버킷에 둔다. 계정 2~5에는 NAT와 S3 Gateway Endpoint를 각각 하나씩 둔다. 상세 배치·권한은 [AWS README](aws/README.md)를 따른다.
 
-필요하면 PostgreSQL만 AWS에 별도 독립 클러스터로 구축할 수 있게 한다. 홈서버와 AWS를 하나의 PostgreSQL 클러스터로 묶는 계획은 아니며, Kafka의 AWS 이전은 이 대안에 포함하지 않는다. AWS PostgreSQL의 노드 수·사양·IP는 미정이고 위 EC2 9대 합계에 포함하지 않았다. 기존 데이터 이전 방법과 두 환경의 동시 사용 여부도 아직 정하지 않았다.
+필요하면 PostgreSQL만 계정 2에 t3.small 3대로 별도 구축한다. 각 노드는 루트 20GiB와 데이터 EBS 50GiB를 사용한다. 홈서버와 AWS를 단일 PostgreSQL 클러스터로 묶지 않으며 Kafka는 홈서버에 유지한다. 기본 6대에는 포함하지 않는다. 실제 데이터 이전·CDC 재개·접속 경로는 이전 시 별도로 확정한다.
 
 홈서버용과 AWS용 Ansible은 독립된 두 구성으로 나누고, 서비스별로 실행할 수 있게 계획한다. PostgreSQL의 공통 설치 로직은 재사용하되 SSH 접속 정보, 수신 주소·포트, 다른 노드의 접속 주소·포트, 데이터 경로는 환경별로 받는다. Jenkins·Prometheus·Grafana는 추후 별도 구성으로 확장할 대상이다.
 
@@ -74,13 +75,12 @@ S3는 EC2 내부 디스크나 별도 EC2가 아니라 독립된 저장 서비스
 | 이동 PC와 서비스 PC | `↔` | 서버 간 데이터 송수신 |
 | 이동 PC와 광고 서버 | `↔` | 서버 간 데이터 송수신 |
 | 서비스 PC와 광고 서버 | `↔` | 서버 간 데이터 송수신 |
-| 이동 PC → Kafka | `→` | 데이터 전달 |
-| 서비스 PC → Kafka | `→` | 데이터 전달 |
+| 이동·서비스 앱 → PostgreSQL → CDC → Kafka | `→` | 확인한 event 앱의 변경 데이터 전달 목표, PostgreSQL CDC 전환 필요 |
 | 이동 PC와 PostgreSQL | `↔` | 데이터 사용·송수신 |
 | 서비스 PC와 PostgreSQL | `↔` | 데이터 사용·송수신 |
 | 광고 서버와 PostgreSQL | `↔` | 데이터 확인·송수신 |
-| Kafka와 PostgreSQL | `↔` | 양쪽 방향 모두 Kafka Connector 경유 |
-| Kafka와 AWS Spark | `↔` | 양방향 데이터 송수신 |
+| PostgreSQL과 Kafka | `→` | Kafka Connect·Debezium CDC 경유 |
+| Kafka와 AWS Spark | `→` | Spark가 Kafka를 구독해 처리 |
 
 Kafka와 PostgreSQL의 논리적 연결은 아래와 같다. Connector의 상세 설정은 별도 설계 대상이며, 아래 그림은 설치 완료나 검증 결과를 나타내지 않는다.
 
@@ -89,7 +89,7 @@ flowchart LR
     subgraph SHARED["192.168.0.201 · 202 · 203 공용 노드"]
         KAFKA["Kafka 클러스터<br/>Kafka Connector 포함"]
         PG["PostgreSQL 클러스터"]
-        KAFKA <-->|"Connector를 통한 데이터 송수신"| PG
+        PG -->|"Debezium CDC"| KAFKA
     end
 ```
 
@@ -106,13 +106,13 @@ flowchart TD
         SILVER["Silver"]
         GOLD["Gold"]
     end
-    KAFKA <-->|"양방향 데이터 송수신"| SPARK
+    KAFKA -->|"Spark가 구독"| SPARK
     SPARK -->|"원본 저장"| BRONZE
     BRONZE -->|"Spark가 일정 주기로 읽고 가공·저장"| SILVER
     SILVER -->|"Spark가 읽고 가공·저장"| GOLD
 ```
 
-Kafka와 Spark는 양방향으로 데이터를 주고받는다. Kafka 데이터를 받아 S3에 저장하는 주체는 Spark다. Kafka가 S3에 직접 적재하는 연결은 두지 않는다. Bronze → Silver → Gold 화살표는 Spark의 처리 과정을 뜻하며 S3 자체가 가공하는 것은 아니다. 실제 실행 주기와 작업 구성은 미정이다.
+현재 확인한 feat/15 파이프라인은 Spark가 Kafka를 읽어 S3에 저장한다. 역방향 Kafka 발행은 확인한 구현에 없다. Bronze → Silver → Gold는 Spark의 처리 과정이며 S3 자체가 가공하지 않는다. 원본은 AvailableNow 작업이고 운영 실행 주기는 미정이다. 워커 사설망 → 배스천 Nginx TCP 중계 → WireGuard → Kafka 각 노드 경로를 AWS Ansible에 구성했다. 배스천 19092·19093·19094가 각 Kafka의 AWS listener 9094에 대응하며 워커에 WireGuard는 설치하지 않는다. 실제 AWS·홈서버 연결은 별도 검증 대상이다.
 
 ## 포인트 동기화
 
@@ -127,9 +127,9 @@ Kafka와 Spark는 양방향으로 데이터를 주고받는다. Kafka 데이터�
 
 ## 관리 접속과 모니터링
 
-배스천은 AWS의 Nginx·Kubernetes 마스터·워커·Spark에 관리 접속할 수 있도록 계획한다. S3 조회·다운로드·업로드 권한도 부여할 계획이지만, 평소 배스천에서 S3 파일 작업을 하는 흐름은 두지 않는다. 대상 버킷·경로 등의 상세 권한 범위는 미정이다.
+배스천은 AWS의 Nginx·Kubernetes 제어 노드·워커에 관리 접속한다. 최신 확정에서 배스천 EC2에 데이터 S3 권한을 부여하지 않는다. Spark·탐색 앱은 OIDC 역할, PC 배포는 별도 업로드 역할을 사용한다.
 
-모니터링·Jenkins PC `192.168.0.206`은 홈서버 전체와 AWS 서버 전체에 양방향으로 통신할 수 있어야 한다. AWS 서버 범위에는 배스천도 포함한다. S3 모니터링 포함 여부와 수집 방식은 아직 확정하지 않았다.
+모니터링·Jenkins PC `192.168.0.206`은 홈서버 전체와 AWS 서버 전체에 양방향으로 통신할 수 있어야 한다. AWS 서버 범위에는 배스천도 포함한다. S3 모니터링 포함 여부와 수집 방식은 아직 확정하지 않았다. AWS 서버 지표는 배스천을 경유하는 지속 SSH 포워딩으로 홈서버 Prometheus가 수집할 계획이다.
 
 모니터링 도구는 Prometheus와 Grafana를 사용한다. 수집 대상 지표·에이전트, 화면 접근 범위, Jenkins 실행·연결 방식은 추가 확인 대상이다.
 
@@ -154,19 +154,19 @@ Kafka와 Spark는 양방향으로 데이터를 주고받는다. Kafka 데이터�
 | HTTP | 80 | 80 |
 | HTTPS | 443 | 443 |
 
-위 표는 합의한 전달 규칙의 예시다. 합의한 서비스별 번호는 [포트 구성](security/ports.md)에 정리한다. 앱·Spark 등의 추가 포트, WSL 내부 IP, 방화벽 허용 주소, AWS와 홈서버 사이의 실제 연결 경로는 아직 확정하지 않았다.
+위 표는 합의한 전달 규칙의 예시다. 합의한 서비스별 번호는 [포트 구성](security/ports.md)에 정리한다. 앱·Spark 등의 추가 포트, WSL 내부 IP, 방화벽 허용 주소, WireGuard 터널 주소·라우팅·UDP 연결은 구현·검증 대상이다.
 
 ## 다음에 확인할 사항
 
 - 도메인의 정확한 주소와 Nginx의 API별 라우팅 조건.
-- AWS와 홈서버 사이의 연결 방식 및 접근 허용 범위.
+- AWS와 홈서버 WireGuard의 주소·라우팅 및 접근 허용 범위.
 - 서비스별 전체 포트 전달 목록과 WSL 내부 IP 관리 방식.
-- Kafka Connector의 양방향 연동 상세 설정과 데이터 종류.
-- Kubernetes 마스터·워커와 Spark 노드의 상세 실행 관계.
+- PostgreSQL용 CDC 전환과 실제 테이블·데이터 형식·장애 후 재개.
+- kubeadm·CNI·Spark Operator의 버전·세부 설정과 작업별 자원 배정.
 - Spark 실행 주기와 작업별 처리 조건.
-- S3 버킷·경로 구성, 권한 범위, 모니터링 포함 여부.
+- 실제 S3 버킷 이름·generation/release, OIDC 도메인, 모니터링 포함 여부.
 - 포인트 동기화 방식과 데이터 규칙.
-- AWS 리전과 미정인 EC2 사양.
+- AWS 실제 계정 ID·profile·AZ ID·AMI·겹치지 않는 주소 대역.
 
 미정 사항은 임의로 채우지 않고 확인한 뒤 갱신한다.
 

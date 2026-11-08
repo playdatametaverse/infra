@@ -1,0 +1,246 @@
+{
+  "schema_version": 1,
+  "imported_on": "2026-11-07",
+  "destination_root": "srcs/aws",
+  "scope": "Reference import only; no deployment; Bash line endings normalized to LF",
+  "checksum_basis": "SHA256 of destination bytes; source_checkout_sha256 records pre-normalization Bash bytes; git_blob identifies the upstream Git object",
+  "sources": [
+    {
+      "id": "infra",
+      "url": "https://github.com/encore-ai-campus/mlo-01-p3-team2",
+      "ref": "infra",
+      "commit": "82760620ae9c29a55f69aef3fd75f4fd9f4ba059"
+    },
+    {
+      "id": "node-auto-scaler",
+      "url": "https://github.com/SorryKim/node-auto-scaler",
+      "ref": "main",
+      "commit": "c4d6ba55f5451ac232d74a6acc6aabae27b84049"
+    }
+  ],
+  "files": [
+    {
+      "source": "infra",
+      "source_path": "aws-infra/infra/terraform/modules/network/main.tf",
+      "destination": "terraform/modules/network/main.tf",
+      "git_blob": "e7fa002bda410feabd7669055e09e2733bf11f40",
+      "sha256": "91094ca8eef718b7640fbc267ba6989e4117e54589bc7121ecc128d66a83da3f"
+    },
+    {
+      "source": "infra",
+      "source_path": "aws-infra/infra/terraform/modules/network/versions.tf",
+      "destination": "terraform/modules/network/versions.tf",
+      "git_blob": "dd065308845cee450cfdc5c633e86ab6dcc40394",
+      "sha256": "785f29b354c3462d58273cbf2b53311ab5147f29871b007e21b4f95e8ac600c7"
+    },
+    {
+      "source": "infra",
+      "source_path": "aws-infra/infra/terraform/modules/compute/main.tf",
+      "destination": "terraform/modules/compute/main.tf",
+      "git_blob": "65fcea14ba0555ecb63e17bed58fd2d1f1cbd3e4",
+      "sha256": "e2bc241ef65cbca0b10e724f62f8ec2e59aa4196c0dffd4dbd02434718bd06e8"
+    },
+    {
+      "source": "infra",
+      "source_path": "aws-infra/infra/terraform/modules/compute/versions.tf",
+      "destination": "terraform/modules/compute/versions.tf",
+      "git_blob": "dd065308845cee450cfdc5c633e86ab6dcc40394",
+      "sha256": "785f29b354c3462d58273cbf2b53311ab5147f29871b007e21b4f95e8ac600c7"
+    },
+    {
+      "source": "infra",
+      "source_path": "aws-infra/infra/terraform/modules/security-groups/main.tf",
+      "destination": "terraform/modules/security-groups/main.tf",
+      "git_blob": "cf5b9f5c1b1084010646c45fc6159ea4c4fd8616",
+      "sha256": "f955c877d2ec557627f88bc4718dcf64defda608f36037dc241a6c103fd0f225"
+    },
+    {
+      "source": "infra",
+      "source_path": "aws-infra/infra/terraform/modules/security-groups/versions.tf",
+      "destination": "terraform/modules/security-groups/versions.tf",
+      "git_blob": "dd065308845cee450cfdc5c633e86ab6dcc40394",
+      "sha256": "785f29b354c3462d58273cbf2b53311ab5147f29871b007e21b4f95e8ac600c7"
+    },
+    {
+      "source": "infra",
+      "source_path": "aws-infra/infra/terraform/modules/security-rules/main.tf",
+      "destination": "terraform/modules/security-rules/main.tf",
+      "git_blob": "cfd3ccbc9eb18961db38f18fe7a393168bffba03",
+      "sha256": "72ad3701c59c5ff02ee92339a306787a2a815287a4425046902a00efe3c5a88a"
+    },
+    {
+      "source": "infra",
+      "source_path": "aws-infra/infra/terraform/modules/security-rules/versions.tf",
+      "destination": "terraform/modules/security-rules/versions.tf",
+      "git_blob": "dd065308845cee450cfdc5c633e86ab6dcc40394",
+      "sha256": "785f29b354c3462d58273cbf2b53311ab5147f29871b007e21b4f95e8ac600c7"
+    },
+    {
+      "source": "infra",
+      "source_path": "aws-infra/infra/terraform/modules/peering/main.tf",
+      "destination": "terraform/modules/peering/main.tf",
+      "git_blob": "bfd9ff99457082b8079519e49a513af758a61e8a",
+      "sha256": "8d5798402f357e6afb5b47d6c030be1a5ec22b8c9d5ab089b9ba762c85bd8861"
+    },
+    {
+      "source": "infra",
+      "source_path": "platform/roles/common/handlers/main.yml",
+      "destination": "ansible/roles/common/handlers/main.yml",
+      "git_blob": "edea14de9a25da19469cbfd30099cdf0955bbf01",
+      "sha256": "3ed263279ed1374889dd9a04e46e855f6a372fb1f10edb00a168d2676af2b43c"
+    },
+    {
+      "source": "infra",
+      "source_path": "platform/roles/common/tasks/main.yml",
+      "destination": "ansible/roles/common/tasks/main.yml",
+      "git_blob": "be13c3cc451ebd5ea3a2133183b850329e819dc5",
+      "sha256": "b3ba1d9fe558fd2b6df81d17a76e6e305e02c2eb082a6ef9eb5fb6a7c78edaf6"
+    },
+    {
+      "source": "infra",
+      "source_path": "platform/roles/common/tasks/os-debian.yml",
+      "destination": "ansible/roles/common/tasks/os-debian.yml",
+      "git_blob": "84b5c482f7124c283fa0055d82d8795f382a2ada",
+      "sha256": "6f29eb4210ef65028c168de5fc2fa1a2a0510fe0a54fe471703a2a639cf27219"
+    },
+    {
+      "source": "infra",
+      "source_path": "platform/roles/common/tasks/verify.yml",
+      "destination": "ansible/roles/common/tasks/verify.yml",
+      "git_blob": "7873e7bf53bc42faa2517f4e9b57db57d4eccd08",
+      "sha256": "3eb59b65b265256f8ab71b708db859879418d0e5bbc4aaa238a93417e1a94348"
+    },
+    {
+      "source": "infra",
+      "source_path": "platform/roles/common/templates/sshd-hardening.conf.j2",
+      "destination": "ansible/roles/common/templates/sshd-hardening.conf.j2",
+      "git_blob": "892cbc98d90cb00926076fd4cd5a10960765e46e",
+      "sha256": "9ddd58814f6a83773b177db0710ea409a18183e1662a0ddaca4ee8feafbbbdcf"
+    },
+    {
+      "source": "infra",
+      "source_path": "platform/roles/common/vars/amazon.yml",
+      "destination": "ansible/roles/common/vars/amazon.yml",
+      "git_blob": "a156752ddd80b448a68cf1c6fe610218b18991bd",
+      "sha256": "db404288bfe0b879f507f65682c83cd92cfd26682e93ac9203ab971b93aa9da1"
+    },
+    {
+      "source": "infra",
+      "source_path": "platform/roles/common/vars/ubuntu.yml",
+      "destination": "ansible/roles/common/vars/ubuntu.yml",
+      "git_blob": "da0be3d1185e5b8e3b9b4802df41e98f1fc4c0d7",
+      "sha256": "10f2244903992343886555e8a19b3ff8107a74d55a305b3f4b4872a45ef84eed"
+    },
+    {
+      "source": "infra",
+      "source_path": "platform/roles/pkg/tasks/apt_repo.yml",
+      "destination": "ansible/roles/pkg/tasks/apt_repo.yml",
+      "git_blob": "b6ee24c93651e509ee84cf441dc2c81c8c5b99b9",
+      "sha256": "440240e8b8e2c30c777df6ceb1c32973463144e74fe445c8ca50501d677a9a60"
+    },
+    {
+      "source": "infra",
+      "source_path": "platform/roles/pkg/tasks/install.yml",
+      "destination": "ansible/roles/pkg/tasks/install.yml",
+      "git_blob": "cef557ab33809ea86616d9bfb05edff237a84a50",
+      "sha256": "314e82c37e3f6ec347aa71018de361885bfb77a0d94423c37220ac305b0596f2"
+    },
+    {
+      "source": "infra",
+      "source_path": "platform/roles/firewall/defaults/main.yml",
+      "destination": "ansible/roles/firewall/defaults/main.yml",
+      "git_blob": "c43e7d8ff7ad695ce86a7e216c1e5aad56baa46a",
+      "sha256": "99045dbe64e91676ef74300c5ab8711b1f2d11b33186544f2ac8f5b55e5f5278"
+    },
+    {
+      "source": "infra",
+      "source_path": "platform/roles/firewall/tasks/main.yml",
+      "destination": "ansible/roles/firewall/tasks/main.yml",
+      "git_blob": "86e24f23c09e8715d384c4662d5ad74158ddbcac",
+      "sha256": "399aaf6e2246f76de66b619200429648d6a2d18deff0c40312f375c758468c23"
+    },
+    {
+      "source": "infra",
+      "source_path": "platform/roles/firewall/tasks/os-debian.yml",
+      "destination": "ansible/roles/firewall/tasks/os-debian.yml",
+      "git_blob": "7ed604d2b06ada0770de68028fbc3d6c5c29e02f",
+      "sha256": "c09f76587e9000ccda45fff80df61433bdadc96d2099b982ce6272000a84c612"
+    },
+    {
+      "source": "infra",
+      "source_path": "platform/roles/firewall/tasks/verify.yml",
+      "destination": "ansible/roles/firewall/tasks/verify.yml",
+      "git_blob": "546baffa40f1ac4872fb64597c838a914b155a03",
+      "sha256": "5ac989e844c9491f012233dc0c8b4c291f6a46d1400116654ebf0dcfadc74f90"
+    },
+    {
+      "source": "infra",
+      "source_path": "platform/roles/firewall/templates/infra-firewall.service.j2",
+      "destination": "ansible/roles/firewall/templates/infra-firewall.service.j2",
+      "git_blob": "e074321096ed596d6fb6c95d842e067910d97b04",
+      "sha256": "cc8d8709c9efe5497678cf275f55b20b093f2e272721796097982d2d657f7ebb"
+    },
+    {
+      "source": "infra",
+      "source_path": "platform/roles/firewall/templates/infra-fw.nft.j2",
+      "destination": "ansible/roles/firewall/templates/infra-fw.nft.j2",
+      "git_blob": "6bb6720c5af379b0ed4e344c120a28b9f29bac3a",
+      "sha256": "726f5e94685b33c564f2b22ad5b3fe7134dc05262e648e25d826943051ec3e94"
+    },
+    {
+      "source": "infra",
+      "source_path": "platform/roles/firewall/vars/amazon.yml",
+      "destination": "ansible/roles/firewall/vars/amazon.yml",
+      "git_blob": "483829e5aeca0f1cc9514efcdd27bf83b5b1eb6a",
+      "sha256": "c89703d5a82e81de7162c79d6f39f53657413f776d142e8650df783a6cc0237c"
+    },
+    {
+      "source": "infra",
+      "source_path": "platform/roles/firewall/vars/main.yml",
+      "destination": "ansible/roles/firewall/vars/main.yml",
+      "git_blob": "616e58bbfcc846c596ddc4923d93fb273b9306c7",
+      "sha256": "146f568cc770e0ca5eb44ce6d127e16da07d3e18a85a40d4d29d20b7d2853a12"
+    },
+    {
+      "source": "infra",
+      "source_path": "platform/roles/firewall/vars/ubuntu.yml",
+      "destination": "ansible/roles/firewall/vars/ubuntu.yml",
+      "git_blob": "96923303611e212de5a607dca6250c07e4eb4275",
+      "sha256": "ea25bd0f58fff80002f588c163be87d71d2e729375e9b529ebde3145519eed8e"
+    },
+    {
+      "source": "infra",
+      "source_path": "platform/requirements.txt",
+      "destination": "ansible/requirements.txt",
+      "git_blob": "c39cdd0f471513a07eba220eb27d52c8a9c4746d",
+      "sha256": "7e31e1b196aec407943d1b1fce6bf195d189038fb1325ff7566b96bcd3505fc4"
+    },
+    {
+      "source": "node-auto-scaler",
+      "source_path": "scale-out.sh",
+      "destination": "references/node-auto-scaler/scale-out.sh",
+      "git_blob": "97b8ec61e02f9f308645f9eed51358981f6dd009",
+      "sha256": "ccc5e0fc9a7666ef9c34d59e3eca7863914458eb6c6ca0f046dde25654e48f9a",
+      "source_checkout_sha256": "e7b30f650bf45878737612bd804f990c1c2ecd036077e55a37788da1a51b65da",
+      "transformation": "CRLF to LF only; Git blob content unchanged"
+    },
+    {
+      "source": "node-auto-scaler",
+      "source_path": "scale-in.sh",
+      "destination": "references/node-auto-scaler/scale-in.sh",
+      "git_blob": "8c42e42d25acf33eac7e1dd8f2978c2f4f1f7fce",
+      "sha256": "9ef9b2ff3fdd726910bf937a3cc6e8da9838246e7c2af48f13df7ed8ca0ecd3e",
+      "source_checkout_sha256": "4f449a435d82fa4c5410163fcfabab03b587f5dc7e98b563f2fd5761638ac40b",
+      "transformation": "CRLF to LF only; Git blob content unchanged"
+    },
+    {
+      "source": "node-auto-scaler",
+      "source_path": "scale-out-loop.sh",
+      "destination": "references/node-auto-scaler/scale-out-loop.sh",
+      "git_blob": "775ebdfe1c49d985e4850f5f1c9ad698740abc30",
+      "sha256": "f13415e241ef744ffe00d06aab6789ddfd13f6fe58bf8afd815a01358114223f",
+      "source_checkout_sha256": "4f2985d4124515efe06842e4f13c12187ca293c0b8b843ed3976a61c96ef20fa",
+      "transformation": "CRLF to LF only; Git blob content unchanged"
+    }
+  ]
+}

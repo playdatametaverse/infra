@@ -10,6 +10,11 @@
         that:
           - ansible_user | default('') not in ['', 'CHANGE_ME']
           - groups['haproxy'] | default([]) | length > 0
+    - name: 게임 서버에서 사용할 외부 HAProxy 경로가 있는지 확인
+      ansible.builtin.assert:
+        that: hostvars[item].haproxy_bind_host | default('0.0.0.0') != '127.0.0.1'
+        fail_msg: 현재 홈서버 HAProxy는 DB 노드의 loopback 전용이다. 게임 서버용 프록시 또는 별도 접속 경로를 먼저 구성해야 한다.
+      loop: "{{ groups['haproxy'] }}"
     - name: 각 HAProxy 읽기·쓰기 포트 연결
       ansible.builtin.wait_for:
         host: "{{ hostvars[item.0].haproxy_advertised_host | default(hostvars[item.0].ansible_host) }}"

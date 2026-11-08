@@ -1,0 +1,61 @@
+---
+- name: Validate host metrics installation inputs
+  ansible.builtin.assert:
+    that:
+      - not ansible_check_mode
+      - ansible_facts.distribution == 'Ubuntu'
+      - ansible_facts.distribution_version == '24.04'
+      - node_exporter_port | int == 9105
+      - node_exporter_listen_address == '127.0.0.1' or node_exporter_listen_address in ansible_facts.all_ipv4_addresses
+      - node_exporter_listen_address is match('^(127\.0\.0\.1|10\.[0-9]+\.[0-9]+\.[0-9]+|192\.168\.[0-9]+\.[0-9]+|172\.(1[6-9]|2[0-9]|3[01])\.[0-9]+\.[0-9]+)$')
+    fail_msg: Use Ubuntu 24.04 with a local private IPv4 (bastion loopback) and the Terraform exporter port 9105. Check mode is not supported; use syntax-check.
+
+- name: Install Ubuntu node exporter without starting its default public listener
+  ansible.builtin.apt:
+    name: prometheus-node-exporter
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+    install_recommends: false
+    policy_rc_d: 101
+  register: node_exporter_package
+
+- name: Create the exporter service override directory
+  ansible.builtin.file:
+    path: /etc/systemd/system/prometheus-node-exporter.service.d
+    state: directory
+    owner: root
+    group: root
+    mode: '0755'
+
+- name: Bind the exporter to its private collection address
+  ansible.builtin.copy:
+    dest: /etc/systemd/system/prometheus-node-exporter.service.d/90-metaverse.conf
+    owner: root
+    group: root
+    mode: '0644'
+    content: |
+      # Managed by the metaverse AWS node_exporter role.
+      [Service]
+      ExecStart=
+      ExecStart=/usr/bin/prometheus-node-exporter --web.listen-address={{ node_exporter_listen_address }}:{{ node_exporter_port }} --collector.cpu --collector.meminfo --collector.filesystem --collector.diskstats
+      Restart=on-failure
+      RestartSec=5s
+  register: node_exporter_override
+
+- name: Enable exporter and restart only when installation or configuration changed
+  ansible.builtin.systemd_service:
+    name: prometheus-node-exporter
+    daemon_reload: true
+    enabled: true
+    state: "{{ 'restarted' if node_exporter_package.changed or node_exporter_override.changed else 'started' }}"
+
+- name: Wait for the host metrics endpoint
+  ansible.builtin.uri:
+    url: "http://{{ node_exporter_listen_address }}:{{ node_exporter_port }}/metrics"
+    use_proxy: false
+    status_code: 200
+  register: node_exporter_ready
+  until: node_exporter_ready.status | default(0) == 200
+  retries: 10
+  delay: 2

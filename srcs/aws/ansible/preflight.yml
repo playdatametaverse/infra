@@ -1,0 +1,40 @@
+---
+# Reuses upstream site.yml's bastion-first ordering; does not apply imported roles.
+- name: Check bastion before private nodes
+  hosts: bastion
+  gather_facts: false
+  any_errors_fatal: true
+  tasks: &connection_checks
+    - name: Check SSH and target Python
+      ansible.builtin.wait_for_connection:
+        timeout: 45
+        connect_timeout: 5
+      check_mode: false
+
+    - name: Read minimal operating system facts
+      ansible.builtin.setup:
+        gather_subset:
+          - "!all"
+          - min
+
+    - name: Require the selected Ubuntu release
+      ansible.builtin.assert:
+        that:
+          - ansible_facts.distribution == 'Ubuntu'
+          - ansible_facts.distribution_version == '24.04'
+        fail_msg: This AWS inventory is for Ubuntu 24.04 nodes.
+
+    - name: Check passwordless privilege escalation
+      ansible.builtin.command:
+        argv: [id, -u]
+      become: true
+      register: preflight_uid
+      changed_when: false
+      failed_when: preflight_uid.stdout | trim != '0'
+      check_mode: false
+
+- name: Check private nodes through bastion
+  hosts: private_nodes
+  gather_facts: false
+  any_errors_fatal: true
+  tasks: *connection_checks

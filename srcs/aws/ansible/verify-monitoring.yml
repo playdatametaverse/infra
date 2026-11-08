@@ -1,0 +1,45 @@
+---
+- name: Verify host metrics using the bastion collection path
+  hosts: bastion:nginx:kubernetes
+  gather_facts: false
+  any_errors_fatal: true
+  tasks:
+    - name: Require one bastion for collection checks
+      ansible.builtin.assert:
+        that:
+          - groups.get('bastion', []) | length == 1
+
+    - name: Check exporter starts at boot and is running
+      ansible.builtin.command:
+        argv: [systemctl, "{{ item }}", prometheus-node-exporter]
+      loop: [is-enabled, is-active]
+      changed_when: false
+
+    - name: Read metrics from the bastion rather than the controller PC
+      ansible.builtin.uri:
+        # Explicit hostvars keep delegation from using the bastion's address for every node.
+        url: "http://{{ '127.0.0.1' if inventory_hostname in groups['bastion'] else hostvars[inventory_hostname].ansible_host }}:{{ hostvars[inventory_hostname].node_exporter_port }}/metrics"
+        use_proxy: false
+        return_content: true
+        status_code: 200
+      delegate_to: "{{ groups['bastion'][0] }}"
+      register: node_exporter_metrics
+
+    - name: Require CPU memory root filesystem and disk IO samples
+      ansible.builtin.assert:
+        that:
+          - node_exporter_metrics.content is search('(?m)^node_cpu_seconds_total\{')
+          - node_exporter_metrics.content is search('(?m)^node_memory_MemTotal_bytes ')
+          - node_exporter_metrics.content is search('(?m)^node_memory_MemAvailable_bytes ')
+          - node_exporter_metrics.content is search('(?m)^node_filesystem_size_bytes\{[^\n]*mountpoint="/"')
+          - node_exporter_metrics.content is search('(?m)^node_filesystem_avail_bytes\{[^\n]*mountpoint="/"')
+          - node_exporter_metrics.content is search('(?m)^node_disk_read_bytes_total\{')
+          - node_exporter_metrics.content is search('(?m)^node_disk_written_bytes_total\{')
+          - node_exporter_metrics.content is search('(?m)^node_disk_reads_completed_total\{')
+          - node_exporter_metrics.content is search('(?m)^node_disk_writes_completed_total\{')
+          - node_exporter_metrics.content is search('(?m)^node_scrape_collector_success\{collector="cpu"\} 1$')
+          - node_exporter_metrics.content is search('(?m)^node_scrape_collector_success\{collector="meminfo"\} 1$')
+          - node_exporter_metrics.content is search('(?m)^node_scrape_collector_success\{collector="filesystem"\} 1$')
+          - node_exporter_metrics.content is search('(?m)^node_scrape_collector_success\{collector="diskstats"\} 1$')
+        quiet: true
+        fail_msg: Missing host metrics or a failed collector. Inspect prometheus-node-exporter logs on this EC2.

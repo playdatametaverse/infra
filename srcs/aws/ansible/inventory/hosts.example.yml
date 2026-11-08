@@ -1,0 +1,40 @@
+---
+# Adapted from upstream platform/inventory; copy to hosts.local.yml.
+# Example addresses only. Fill from Terraform output "inventory" before connecting.
+all:
+  vars:
+    ansible_user: ubuntu
+    ansible_port: 27
+    # Private key must exist in the controller WSL, with mode 0600.
+    ansible_ssh_private_key_file: ~/.ssh/id_ed25519
+  children:
+    bastion:
+      hosts:
+        bastion-1:
+          ansible_host: 203.0.113.10
+          private_ip: 10.81.0.20  # Terraform inventory.nodes.bastion.private_ip
+          ansible_ssh_common_args: ""
+    private_nodes:
+      vars:
+        # The inner SSH process needs its own key and bastion port.
+        ansible_ssh_common_args: >-
+          -o ProxyCommand={{ ('ssh -W %h:%p -p ' ~ (hostvars['bastion-1']['ansible_port'] | string) ~ ' -i ' ~ (ansible_ssh_private_key_file | quote) ~ ' -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new ' ~ ((hostvars['bastion-1']['ansible_user'] ~ '@' ~ hostvars['bastion-1']['ansible_host']) | quote)) | quote }}
+      children:
+        nginx:
+          hosts:
+            nginx-1:
+              ansible_host: 10.81.0.10
+        kubernetes:
+          children:
+            control_plane:
+              hosts:
+                control:
+                  ansible_host: 10.82.10.10
+            workers:
+              hosts:
+                worker-1:
+                  ansible_host: 10.83.10.10
+                worker-2:
+                  ansible_host: 10.84.10.10
+                worker-3:
+                  ansible_host: 10.85.10.10

@@ -2,7 +2,7 @@
 
 [통합 README](../../README.md) · [AWS README](../aws/README.md) · [전체 구성 계획](../architecture.md)
 
-Windows 10 + WSL2 Ubuntu 24.04 기반 홈서버 8대의 목표 구성이다. 현재 우선 작업 대상은 `.201`·`.202`·`.203`의 Kafka·PostgreSQL 클러스터 Ansible이며, 아래 내용은 설치 완료 상태가 아닌 계획이다.
+Windows 10 + WSL2 Ubuntu 24.04 기반 홈서버 8대의 구성 안내다. 2026-11-08 `.201`·`.202`·`.203`의 PostgreSQL 실행 환경을 읽기 전용으로 확인하고 배포 코드를 맞췄다. PostgreSQL 관측 결과는 아래에 구분하며, 전체 서비스 배치와 통신 흐름은 목표 구성이다.
 
 ## 장비 배치
 
@@ -63,7 +63,7 @@ PostgreSQL은 Patroni·etcd·HAProxy까지 함께 구축한다. 기본 inventory
 | [Windows WSL README](../../srcs/set-up/windows-wsl/README.md) | 기존 WSL 설치·배포 스크립트 안내 |
 | [Kafka Ansible README](../../srcs/ansible/README.md) | 가져온 Kafka·Java·패키지 역할과 Kafka 실행 진입점 |
 
-Kafka는 동적 KRaft 3노드·PLAINTEXT 구성으로 수신/광고 주소를 분리했다. PostgreSQL도 수신/광고 주소 분리, 초기화 기록 보존, 순차 설정 반영과 별도 검증 진입점을 작성했다. 실제 홈서버 클러스터 배포·Windows 전달 경로 검증은 완료하지 않았다. Connect의 설치·CDC 계정·슬롯·데이터 연동은 별도 단계다.
+Kafka는 동적 KRaft 3노드·PLAINTEXT 구성으로 수신/광고 주소를 분리했다. PostgreSQL은 2026-11-08 Primary 1대와 streaming Standby 2대를 실제 조회했다. 기존 슬롯 동기화 서비스·Patroni hook·HBA·DCS 설정과 HAProxy 튜닝을 배포 코드에 반영했다. HAProxy는 DB 노드의 `127.0.0.1:5000/5001`, 통계는 `127.0.0.1:7000`에서만 수신한다. Windows의 5005/5006 전달 계획과 구분하며 게임 서버의 별도 DB 접속 경로는 남아 있다. 이번 수정본으로 서버를 재배포하거나 장애 전환을 시험하지는 않았다. 실제 앱 DB·논리 슬롯·publication은 없었으며 Connect의 설치·CDC 계정·슬롯·데이터 연동은 별도 단계다. [검증 기록](../ansinle/postgresql-validation.md)을 참고한다.
 
 ## 추가 확인할 내용
 

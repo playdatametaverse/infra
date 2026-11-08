@@ -1,6 +1,6 @@
 # Kafka·PostgreSQL Ansible 파일 지도
 
-현재 `srcs/ansible/`의 소스 115개와 파일별 라우팅 문서 115개를 연결한다. 홈서버·AWS 실행 파일과 공통 역할을 구분하며 아직 작성하지 않은 서비스의 문서는 포함하지 않는다.
+현재 `srcs/ansible/`의 소스 120개와 파일별 라우팅 문서 120개를 연결한다. 홈서버·AWS 실행 파일과 공통 역할을 구분하며 아직 작성하지 않은 서비스의 문서는 포함하지 않는다.
 
 ## 1:1 대응 규칙
 
@@ -140,3 +140,13 @@
 [실행 안내](../../srcs/ansible/README.md) · [홈서버 실행 안내](../../srcs/ansible/home-server/README.md) · [AWS 실행 안내](../../srcs/ansible/aws/README.md) · [Kafka 검증](kafka-validation.md) · [PostgreSQL 검증](postgresql-validation.md) · [통합 라우팅](../conf-routing/ROUTING-README.md)
 
 파일 대응·링크 검사는 문서 구조에 대한 확인이다. 실제 서버 구축·메시지 송수신·장애 복구는 별도 실행 검증이 필요하다. `import-manifest.json`은 최초 가져오기 당시 기록으로, 현재 수정된 소스의 해시 목록이 아니다.
+
+## 현재 PostgreSQL 실행 환경 반영 파일 (2026-11-08)
+
+| 소스 | 대응 문서 |
+| --- | --- |
+| [.gitattributes](../../srcs/ansible/.gitattributes) | [문서](../conf-routing/ansibel/kafka/files/.gitattributes.md) |
+| [roles/patroni/files/standby-slots-sync](../../srcs/ansible/roles/patroni/files/standby-slots-sync) | [문서](../conf-routing/ansibel/kafka/files/roles/patroni/files/standby-slots-sync.md) |
+| [roles/patroni/templates/pg-slotsync.j2](../../srcs/ansible/roles/patroni/templates/pg-slotsync.j2) | [문서](../conf-routing/ansibel/kafka/files/roles/patroni/templates/pg-slotsync.j2.md) |
+| [roles/patroni/templates/slotsync.env.j2](../../srcs/ansible/roles/patroni/templates/slotsync.env.j2) | [문서](../conf-routing/ansibel/kafka/files/roles/patroni/templates/slotsync.env.j2.md) |
+| [roles/patroni/templates/pg-slotsync.service.j2](../../srcs/ansible/roles/patroni/templates/pg-slotsync.service.j2) | [문서](../conf-routing/ansibel/kafka/files/roles/patroni/templates/pg-slotsync.service.j2.md) |

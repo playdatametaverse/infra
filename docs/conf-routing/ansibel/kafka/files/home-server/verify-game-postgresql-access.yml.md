@@ -20,3 +20,7 @@ game_servers의 SSH 계정, haproxy 그룹의 광고 주소와 advertised_rw_por
 ## 확인할 조건
 
 게임 앱·패키지·DB 데이터를 변경하지 않는다. SQL 비밀번호 인증·앱 쿼리·Cloudflare 경로 검사도 아니다.
+
+## 현재 홈서버 반영 (2026-11-08)
+
+현재 홈서버 HAProxy는 loopback 전용이다. 검사 시작 시 이 구성을 감지해 게임 서버용 프록시나 별도 경로가 필요하다는 오류로 중단한다. 게임 서버의 localhost를 잘못 검사하지 않는다.

@@ -42,6 +42,10 @@
     patroni_expected_names: "{{ patroni_expected_names + [hostvars[item].patroni_name | default(item)] }}"
   loop: "{{ groups[postgresql_inventory_group] | sort }}"
 
+- name: 환경별 HBA 선행 규칙 반영
+  ansible.builtin.set_fact:
+    patroni_hba: "{{ patroni_extra_pg_hba + patroni_hba }}"
+
 - name: 중복 Patroni 이름 거부
   ansible.builtin.assert:
     that: patroni_expected_names | unique | list | length == 3
@@ -108,6 +112,12 @@
           unix_socket_directories: /var/run/postgresql
       watchdog:
         mode: "off"
+  no_log: true
+
+- name: 슬롯 동기화 역할 변경 및 종료 훅 연결
+  ansible.builtin.set_fact:
+    patroni_configuration: "{{ patroni_configuration | combine({'postgresql': {'callbacks': {'on_role_change': '/usr/local/bin/pg-slotsync'}, 'before_stop': '/usr/local/bin/pg-slotsync --drain-logical'}}, recursive=true) }}"
+  when: patroni_slotsync_enabled
   no_log: true
 
 - name: 세 노드의 공통 클러스터 정책 대조

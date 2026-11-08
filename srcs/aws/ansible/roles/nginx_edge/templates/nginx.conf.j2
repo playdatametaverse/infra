@@ -1,0 +1,65 @@
+# Managed for the dedicated AWS ingress EC2; stock sites-enabled is not included.
+user www-data;
+worker_processes auto;
+pid /run/nginx.pid;
+error_log /var/log/nginx/error.log warn;
+events { worker_connections 1024; }
+http {
+    include /etc/nginx/mime.types;
+    default_type application/octet-stream;
+    server_tokens off;
+    access_log /var/log/nginx/access.log;
+    sendfile on;
+    keepalive_timeout 65;
+    map $http_upgrade $metaverse_connection {
+        default upgrade;
+        '' close;
+    }
+{% for port in ([80, 443] if nginx_tls_enabled else [80]) %}
+    server {
+        listen {{ port }}{% if port == 443 %} ssl{% endif %} default_server;
+        listen [::]:{{ port }}{% if port == 443 %} ssl{% endif %} default_server;
+{% if port == 443 %}
+        ssl_certificate {{ nginx_certificate }};
+        ssl_certificate_key {{ nginx_certificate_key }};
+        ssl_protocols TLSv1.2 TLSv1.3;
+{% endif %}
+        server_name {{ nginx_domain }};
+        root /var/www/metaverse-maintenance;
+{% for cidr in nginx_allowed_cidrs %}
+        allow {{ cidr }};
+{% endfor %}
+        deny all;
+
+        # Access checks run before serving a file; do not use return 200 here.
+        location = /healthz {
+            allow 127.0.0.1;
+            allow ::1;
+            deny all;
+            default_type text/plain;
+        }
+{% if nginx_proxy_enabled and port == 443 %}
+{% for route in nginx_routes %}
+        location {{ route.path }} {
+            proxy_pass {{ route.target }};
+            proxy_http_version 1.1;
+            proxy_set_header Host $host;
+            proxy_set_header X-Real-IP $remote_addr;
+            proxy_set_header X-Forwarded-For $remote_addr;
+            proxy_set_header X-Forwarded-Proto $scheme;
+            proxy_set_header Upgrade $http_upgrade;
+            proxy_set_header Connection $metaverse_connection;
+            proxy_connect_timeout 5s;
+            proxy_read_timeout 300s;
+        }
+{% endfor %}
+{% endif %}
+{% if not (nginx_proxy_enabled and port == 443 and '/' in (nginx_routes | map(attribute='path') | list)) %}
+        location / {
+            index index.html;
+            try_files $uri $uri/ =404;
+        }
+{% endif %}
+    }
+{% endfor %}
+}

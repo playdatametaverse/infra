@@ -1,0 +1,128 @@
+---
+- name: Validate ingress configuration before installing anything
+  ansible.builtin.assert:
+    that:
+      - nginx_domain is match('^[a-z0-9][a-z0-9.-]+[a-z0-9]$')
+      - nginx_allowed_cidrs | length > 0
+      - not nginx_proxy_enabled or (nginx_tls_enabled and nginx_routes | length > 0)
+      - nginx_certificate is match('^/[A-Za-z0-9/_.-]+$')
+      - nginx_certificate_key is match('^/[A-Za-z0-9/_.-]+$')
+    fail_msg: Proxying needs TLS and explicit routes; DNS/certificate issuance is a separate step.
+
+- name: Validate web source addresses
+  ansible.builtin.assert:
+    that:
+      - item is match('^[0-9.]+/32$')
+  loop: "{{ nginx_allowed_cidrs }}"
+
+- name: Validate explicitly enabled application routes
+  ansible.builtin.assert:
+    that:
+      - item.path is match('^/[A-Za-z0-9/_-]*$')
+      - item.path != '/healthz'
+      - item.target is match('^http://10[.]200[.]0[.](199|200):[0-9]{1,5}$')
+      - item.target.split(':')[-1] | int > 0
+      - item.target.split(':')[-1] | int <= 65535
+      - item.target.split('/')[2].split(':')[0] in (wg_app_home_peers | map(attribute='address') | list)
+  loop: "{{ nginx_routes }}"
+
+- name: Require distinct application locations
+  ansible.builtin.assert:
+    that:
+      - nginx_routes | map(attribute='path') | unique | length == nginx_routes | length
+
+- name: Check existing TLS files when HTTPS is enabled
+  ansible.builtin.stat:
+    path: "{{ item }}"
+  loop: "{{ [nginx_certificate, nginx_certificate_key] if nginx_tls_enabled else [] }}"
+  register: nginx_tls_files
+  no_log: true
+
+- name: Require prepared certificates instead of issuing them automatically
+  ansible.builtin.assert:
+    that:
+      - item.stat.exists
+      - item.stat.isreg
+  loop: "{{ nginx_tls_files.results }}"
+  no_log: true
+
+- name: Install Nginx without briefly starting its public default site
+  ansible.builtin.apt:
+    name: nginx
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+    lock_timeout: 300
+    policy_rc_d: 101
+  environment:
+    DEBIAN_FRONTEND: noninteractive
+    NEEDRESTART_MODE: l
+
+- name: Create maintenance document root
+  ansible.builtin.file:
+    path: /var/www/metaverse-maintenance
+    state: directory
+    owner: root
+    group: root
+    mode: '0755'
+
+- name: Write maintenance and local health documents
+  ansible.builtin.copy:
+    dest: "/var/www/metaverse-maintenance/{{ item.name }}"
+    content: "{{ item.content }}"
+    owner: root
+    group: root
+    mode: '0644'
+  loop:
+    - name: index.html
+      content: '<!doctype html><html lang="ko"><meta charset="utf-8"><title>서비스 준비 중</title><h1>서비스 준비 중입니다.</h1><p>연결 준비가 완료되면 서비스를 시작합니다.</p></html>'
+    - name: healthz
+      content: "ok\n"
+
+- name: Render and validate a complete candidate configuration
+  ansible.builtin.template:
+    src: nginx.conf.j2
+    dest: /etc/nginx/metaverse.candidate.conf
+    owner: root
+    group: root
+    mode: '0644'
+    validate: /usr/sbin/nginx -t -c %s
+
+- name: Promote the validated configuration with backup
+  ansible.builtin.copy:
+    src: /etc/nginx/metaverse.candidate.conf
+    dest: /etc/nginx/nginx.conf
+    remote_src: true
+    owner: root
+    group: root
+    mode: '0644'
+    backup: true
+    validate: /usr/sbin/nginx -t -c %s
+  notify: Reload edge Nginx
+
+- name: Enable and start Nginx
+  ansible.builtin.systemd_service:
+    name: nginx
+    enabled: true
+    state: started
+
+- name: Apply validated configuration
+  ansible.builtin.meta: flush_handlers
+
+- name: Verify local health endpoint
+  ansible.builtin.uri:
+    url: http://127.0.0.1/healthz
+    use_proxy: false
+    return_content: true
+    status_code: 200
+  register: nginx_health
+  failed_when: nginx_health.content | trim != 'ok'
+
+- name: Verify app paths deny a source outside the seven allowed IPs
+  ansible.builtin.uri:
+    url: http://127.0.0.1/
+    headers:
+      Host: "{{ nginx_domain }}"
+      X-Forwarded-For: "{{ nginx_allowed_cidrs[0].split('/')[0] }}"
+    use_proxy: false
+    status_code: 403

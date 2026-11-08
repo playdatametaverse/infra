@@ -1,0 +1,48 @@
+---
+- name: Require the pinned Docker packages and local administrator
+  ansible.builtin.assert:
+    that:
+      - "k8s_docker_packages == {'docker-ce': '5:29.9.3-1~ubuntu.24.04~noble', 'docker-ce-cli': '5:29.9.3-1~ubuntu.24.04~noble', 'docker-buildx-plugin': '0.38.1-1~ubuntu.24.04~noble'}"
+      - k8s_docker_user == 'ubuntu'
+      - k8s_docker_daemon_config['ip-forward-no-drop'] | bool
+      - k8s_docker_daemon_config['exec-opts'] == ['native.cgroupdriver=systemd']
+      - "'hosts' not in k8s_docker_daemon_config"
+
+- name: Refuse implicit Docker upgrades or downgrades
+  ansible.builtin.assert:
+    that:
+      - item.key not in ansible_facts.packages or ansible_facts.packages[item.key][0].version == item.value
+    fail_msg: Review the installed Docker version before applying this pinned installation.
+  loop: "{{ k8s_docker_packages | dict2items }}"
+
+- name: Refuse conflicting distribution packages without removing them
+  ansible.builtin.assert:
+    that:
+      - item not in ansible_facts.packages
+    fail_msg: A conflicting package is installed; this playbook does not remove existing runtimes.
+  loop: [docker.io, docker-compose, docker-compose-v2, docker-doc, docker-buildx, podman-docker, containerd, runc]
+
+- name: Check that the Docker administrator already exists
+  ansible.builtin.getent:
+    database: passwd
+    key: "{{ k8s_docker_user }}"
+
+- name: Inspect existing Docker daemon configuration
+  ansible.builtin.stat:
+    path: /etc/docker/daemon.json
+  register: k8s_existing_docker_config
+
+- name: Read existing Docker daemon configuration without logging its contents
+  ansible.builtin.slurp:
+    src: /etc/docker/daemon.json
+  register: k8s_previous_docker_config
+  when: k8s_existing_docker_config.stat.exists
+  no_log: true
+
+- name: Preserve unknown Docker configuration instead of overwriting it
+  ansible.builtin.assert:
+    that:
+      - k8s_previous_docker_config.content | b64decode | from_json == k8s_docker_daemon_config
+    fail_msg: Existing /etc/docker/daemon.json differs; review it before applying Docker configuration.
+  when: k8s_existing_docker_config.stat.exists
+  no_log: true

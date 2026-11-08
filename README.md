@@ -2,7 +2,7 @@
 
 게임·광고 서비스, Kafka·PostgreSQL 클러스터, AWS Spark·S3 데이터 처리를 위한 구성 계획과 구축 코드를 관리한다.
 
-홈서버는 Windows 10 + WSL2 Ubuntu 24.04의 8대 구성이다. AWS는 Ubuntu 기반 EC2 9대와 S3를 사용하는 구성안이며, 전체 배치·사양은 최종 확정 전이다. DB는 PostgreSQL을 사용한다.
+홈서버는 Windows 10 + WSL2 Ubuntu 24.04의 8대 구성이다. AWS는 2026-11-08 삭제 후 재생성했으며 단일 AZ의 EC2 6대·NAT 4개, Terraform No changes와 배스천 경유 SSH 사전 점검을 확인했다. 기존 state 버킷은 유지한다. 필요 시 계정 2에 PostgreSQL t3.small 3대를 별도 생성하는 실행 구성도 준비한다. WireGuard·Nginx·Kubernetes Ansible 코드는 작성했으며 실제 서비스 설치·Spark는 후속이다.
 
 **이 문서의 목표 구성과 현재 구현 상태는 다르다.** 홈서버 Kafka 동적 KRaft Ansible과 홈서버·AWS 공통 PostgreSQL 클러스터 역할을 작성했다. PostgreSQL은 Patroni·etcd·HAProxy를 함께 구성하며 환경별 실행 파일을 둔다. 문서의 포트·통신·권한 요구사항은 실제 서버 적용 완료를 의미하지 않는다.
 
@@ -16,9 +16,9 @@
 ## 전체 흐름
 
 - bootcamp·광고 도메인 요청은 AWS Nginx에서 이동·서비스·광고 서버로 분기한다.
-- 이동·서비스 서버는 Kafka에 데이터를 전달한다. 이동·서비스·광고 서버는 PostgreSQL 데이터를 사용한다.
-- Kafka와 PostgreSQL은 Kafka Connector를 통해 양방향으로 데이터를 주고받는다.
-- Kafka와 AWS Spark는 양방향으로 데이터를 주고받는다. Spark가 S3 Bronze에 원본을 저장하고, S3 데이터를 주기적으로 읽어 Silver·Gold로 가공·저장한다.
+- 확인한 event 앱은 PostgreSQL에 저장하며 PostgreSQL CDC → Kafka → Spark로 전달하는 구성을 사용한다. feat/15의 기존 MySQL CDC를 PostgreSQL용으로 전환하는 작업은 남아 있다.
+- Spark가 Kafka를 읽어 S3 Bronze에 원본을 저장하고 Silver·Gold로 가공한다. 역방향 Kafka 발행·DB 반영은 현재 확인한 파이프라인 구현에 포함하지 않는다.
+- 계정 1의 데이터 S3에는 Spark 작업·PC 배포 작업·결과 탐색 앱만 접근한다. 작업별 OIDC 역할과 별도 state 버킷을 사용한다.
 - 포인트 동기화 PC는 게임·광고 서버 및 PostgreSQL과 양방향으로 통신한다.
 - Prometheus·Grafana·Jenkins PC는 홈서버·AWS 서버 전체와 통신하고, 별도 배스천 EC2는 AWS 서버 관리 접속을 담당한다.
 
@@ -34,7 +34,8 @@
 | 홈서버 수신·접속 주소 분리 | Kafka·PostgreSQL·Patroni·etcd의 수신/광고 주소 분리 구현 | 실제 Windows 전달 경로 검증은 배포 시 필요 |
 | PostgreSQL 클러스터 | PostgreSQL 18.6·Patroni 4.1.5·etcd 3.7.3·HAProxy 3.2.26 역할 작성 | [PostgreSQL 검증 기록](docs/ansinle/postgresql-validation.md) |
 | 홈서버용·AWS용 Ansible | 독립 실행 폴더와 공통 역할 분리 | [홈서버](srcs/ansible/home-server/README.md) · [AWS PostgreSQL](srcs/ansible/aws/README.md) |
-| Jenkins·Prometheus·Grafana | 이후 확장 대상 | 서비스별 구성 분리 계획 |
+| AWS Terraform | 기존 5개 모듈 재사용, 기본 인프라·state·OIDC·선택 DB 실행 구성 작성 | [AWS 작업 폴더](srcs/aws/README.md) · [Terraform 검증](docs/aws/terraform-validation.md) |
+| Jenkins·Prometheus·Grafana | 이후 확장 대상 | 배스천 경유 Prometheus 수집 구성 계획 |
 | Windows 포트 프록시 | 노드 1~4 적용·WSL SSH 접속 확인, 노드 5~6 미적용 | [실행 안내](srcs/set-up/windows-portproxy/README.md) |
 
 기존 Windows 준비 스크립트의 Windows SSH 접속과, 향후 Linux Ansible이 사용할 WSL SSH 접속은 구분한다. 실행 전에는 해당 하위 README의 준비 조건과 제한을 확인한다.
@@ -72,4 +73,4 @@ Kafka의 기존 검사 결과는 [가져오기 검증 기록](docs/ansinle/kafka
 
 ## 아직 확인할 내용
 
-AWS와 홈서버 연결 방식, 도메인·API 라우팅, 서비스별 상세 포트·접근 범위, 클러스터 세부 설정·인증, Kubernetes와 별도 Spark 노드의 실행 관계, S3 구성·처리 주기, 실제 비용 산정 입력값은 추가 확인 대상이다. 각 환경 README와 상세 문서의 미정 항목을 기준으로 사용자 확인 후 구체화한다.
+AWS와 홈서버는 WireGuard, 모니터링은 배스천 경유 SSH 포워딩으로 연결한다. Spark는 자체 Kubernetes·Calico VXLAN을 사용한다. Terraform 코드 검증 후 보고하고 Ansible로 넘어가며, 스왑은 마스터·워커에서 비활성화할 예정이다. 실제 계정·주소·도메인·AMI·터널 설정·처리 주기·비용 입력은 추가 확인 대상이다. Terraform → Ansible → Prometheus·Grafana → Jenkins 순서를 따른다.

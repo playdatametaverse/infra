@@ -1,6 +1,6 @@
 # 코드 탐색 라우팅
 
-Windows SSH·방화벽·WSL 설치 코드와 Kafka·PostgreSQL Ansible의 파일을 찾기 위한 문서다. 명시 참조의 경로는 프로젝트 루트 기준이며, Ansible 갱신 확인일은 2026-11-05다.
+Windows SSH·방화벽·WSL 설치 코드, Kafka·PostgreSQL Ansible과 AWS 인프라 재사용 파일을 찾기 위한 문서다. 명시 참조의 경로는 프로젝트 루트 기준이며, Ansible 갱신 확인일은 2026-11-08이다.
 
 ## 파일별 라우팅 문서
 
@@ -8,11 +8,12 @@ Windows SSH·방화벽·WSL 설치 코드와 Kafka·PostgreSQL Ansible의 파일
 
 | 소스 기준 폴더 | 묶음 README | 파일별 문서 기준 폴더 | 대응 수 |
 | --- | --- | --- | ---: |
-| `srcs/ansible/` | [Kafka·PostgreSQL](ansibel/kafka/README.md) | `docs/conf-routing/ansibel/kafka/files/` | 115 |
+| `srcs/ansible/` | [Kafka·PostgreSQL](ansibel/kafka/README.md) | `docs/conf-routing/ansibel/kafka/files/` | 120 |
 | `srcs/set-up/windows-ssh/` | [Windows SSH](set-up/windows-ssh/README.md) | `docs/conf-routing/set-up/windows-ssh/files/` | 5 |
 | `srcs/set-up/windows-wsl/` | [Windows WSL](set-up/windows-wsl/README.md) | `docs/conf-routing/set-up/windows-wsl/files/` | 16 |
 | `srcs/set-up/windows-portproxy/` | [Windows 포트 프록시](set-up/windows-portproxy/README.md) | `docs/conf-routing/set-up/windows-portproxy/files/` | 4 |
-| **합계** | | | **140** |
+| `srcs/aws/` | [AWS 인프라](aws/README.md) | `docs/conf-routing/aws/files/` | 109 |
+| **합계** | | | **254** |
 
 예: `srcs/ansible/roles/java/tasks/main.yml`의 대응 문서는 [main.yml.md](ansibel/kafka/files/roles/java/tasks/main.yml.md)다. `srcs/set-up/windows-wsl/set-up.ps1`은 [set-up.ps1.md](set-up/windows-wsl/files/set-up.ps1.md)에 대응한다.
 
@@ -33,7 +34,7 @@ Windows SSH·방화벽·WSL 설치 코드와 Kafka·PostgreSQL Ansible의 파일
 | Kafka 동적 KRaft 3노드 Ansible | `srcs/ansible/home-server/kafka.yml` | [실행 안내](../../srcs/ansible/README.md) · [파일 지도](../ansinle/kafka-files.md) |
 | PostgreSQL·Patroni·etcd·HAProxy | `srcs/ansible/home-server/postgresql.yml` | [홈서버](../../srcs/ansible/home-server/README.md) · [AWS](../../srcs/ansible/aws/README.md) |
 
-Ansible은 소스 파일 115개와 `docs/conf-routing/ansibel/kafka/files/` 아래 문서 115개가 1:1로 대응한다. [Ansible 묶음 README](ansibel/kafka/README.md)와 [파일 지도](../ansinle/kafka-files.md)에서 각 소스와 대응 문서로 이동한다. 홈서버의 관측한 PostgreSQL 복제 출발지는 `home-server/inventory/host_vars/home-node-201.yml`·`home-node-202.yml`·`home-node-203.yml`에 각각 둔다.
+Ansible은 소스 파일 120개와 `docs/conf-routing/ansibel/kafka/files/` 아래 문서 120개가 1:1로 대응한다. [Ansible 묶음 README](ansibel/kafka/README.md)와 [파일 지도](../ansinle/kafka-files.md)에서 각 소스와 대응 문서로 이동한다. 홈서버의 관측한 PostgreSQL 복제 출발지는 `home-server/inventory/host_vars/home-node-201.yml`·`home-node-202.yml`·`home-node-203.yml`에 각각 둔다.
 
 초기 구성 자료는 [set-up.md](../set-up/set-up.md), Windows + WSL 인프라 요청은 [ansible.md](../ansinle/ansible.md)를 참고한다. 요청 자료는 구현 완료 목록이 아니다. Kafka·Java·패키지 역할에 더해 홈서버·AWS PostgreSQL·Patroni·etcd·HAProxy 구성과 검증 진입점을 작성했다. [PostgreSQL 검증](../ansinle/postgresql-validation.md)은 임시 로컬 실행과 실제 배포를 구분한다. 대상 홈서버·AWS 클러스터 배포는 이번 작업에서 하지 않았다. portproxy의 기존 기록은 별도 Windows 스크립트에서 2026-11-04 노드 1~4 규칙 적용·WSL SSH 확인이며 노드 5~6과 클러스터 통신 검증은 남아 있다. 이번 PostgreSQL 작업은 portproxy 소스를 변경하지 않았다. send.zip은 참고 자료로만 읽었으며 Mac 관리 스크립트를 실행하지 않았다.
 
@@ -172,4 +173,4 @@ PowerShell 구조는 sync-powershell 분석기로 조사하고 이 문서의 명
 
 자동 대조는 명시한 파일·함수·입력값 이름의 존재를 확인한다. 기본값과 역할·호출 흐름 설명은 분석 결과 및 관련 소스를 함께 확인한 내용이며, 자동 대조만으로 의미나 실제 원격 성공이 증명되지는 않는다. #Requires는 선언된 조건만 나타내며 코드 내부의 관리자 권한 검사 등 실행 조건 전체를 대신하지 않는다.
 
-현재 프로젝트는 Git 저장소가 아니므로 커밋 기준 변경 비교와 스테이징은 수행할 수 없다.
+AWS 가져오기(2026-11-07)는 Git 브랜치 `infra;#3`, HEAD `3f9214846f6102ad9d556c700a50a77346ada98a`의 깨끗한 작업 디렉터리에서 시작했다. AWS 묶음의 출처·해시·검증 범위는 [가져오기 검증](../aws/import-validation.md)에 별도 기록한다.
