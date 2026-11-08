@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "services": [
+    { "name": "node-exporter", "listenPort": 9105, "connectPort": 9100 },
+    { "name": "grafana", "listenPort": 3000, "connectPort": 3000 },
+    { "name": "process-exporter", "listenPort": 9261, "connectPort": 9256 }
+  ],
+  "nodes": [
+    { "id": "201", "listenAddress": "192.168.0.201", "distribution": "Ubuntu-24.04", "services": ["node-exporter", "process-exporter"] },
+    { "id": "202", "listenAddress": "192.168.0.202", "distribution": "Ubuntu-24.04", "services": ["node-exporter", "process-exporter"] },
+    { "id": "203", "listenAddress": "192.168.0.203", "distribution": "Ubuntu-24.04", "services": ["node-exporter", "process-exporter"] },
+    { "id": "204", "listenAddress": "192.168.0.204", "distribution": "Ubuntu-24.04", "services": ["node-exporter", "process-exporter"] },
+    { "id": "205", "listenAddress": "192.168.0.205", "distribution": "Ubuntu-24.04", "services": ["node-exporter", "process-exporter"] },
+    { "id": "206", "listenAddress": "192.168.0.206", "distribution": "Ubuntu-24.04", "services": ["grafana"] }
+  ]
+}
