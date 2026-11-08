@@ -1,0 +1,344 @@
+{
+  "groups": [
+    {
+      "name": "metaverse-10s",
+      "interval": "10s",
+      "rules": [
+        {
+          "for": "60s",
+          "title": "CPU 60% 이상",
+          "isPaused": false,
+          "labels": {
+            "kind": "resource",
+            "severity": "warning",
+            "project": "metaverse"
+          },
+          "annotations": {
+            "summary": "CPU 사용률이 60% 이상으로 1분 지속"
+          },
+          "condition": "B",
+          "uid": "metaverse-cpu-high",
+          "data": [
+            {
+              "model": {
+                "instant": true,
+                "intervalMs": 10000,
+                "maxDataPoints": 43200,
+                "datasource": {
+                  "uid": "fg3no3gqc5on4e",
+                  "type": "prometheus"
+                },
+                "range": false,
+                "refId": "A",
+                "expr": "clamp(100 * (1 - avg by(environment,node)(rate(node_cpu_seconds_total{job=~\"node|aws-node\",environment=~\"home|aws\",mode=\"idle\"}[1m]))),0,100) and on(environment,node) (max by(environment,node)(up{job=~\"node|aws-node\",environment=~\"home|aws\"}) == 1)"
+              },
+              "relativeTimeRange": {
+                "to": 0,
+                "from": 120
+              },
+              "refId": "A",
+              "datasourceUid": "fg3no3gqc5on4e"
+            },
+            {
+              "model": {
+                "expression": "$A >= 60",
+                "refId": "B",
+                "datasource": {
+                  "uid": "__expr__",
+                  "type": "__expr__"
+                },
+                "type": "math"
+              },
+              "relativeTimeRange": {
+                "to": 0,
+                "from": 0
+              },
+              "refId": "B",
+              "datasourceUid": "__expr__"
+            }
+          ],
+          "execErrState": "Error",
+          "noDataState": "OK"
+        },
+        {
+          "for": "60s",
+          "title": "메모리 60% 이상",
+          "isPaused": false,
+          "labels": {
+            "kind": "resource",
+            "severity": "warning",
+            "project": "metaverse"
+          },
+          "annotations": {
+            "summary": "메모리 사용률이 60% 이상으로 1분 지속"
+          },
+          "condition": "B",
+          "uid": "metaverse-memory-high",
+          "data": [
+            {
+              "model": {
+                "instant": true,
+                "intervalMs": 10000,
+                "maxDataPoints": 43200,
+                "datasource": {
+                  "uid": "fg3no3gqc5on4e",
+                  "type": "prometheus"
+                },
+                "range": false,
+                "refId": "A",
+                "expr": "max by(environment,node)(100 * (1 - node_memory_MemAvailable_bytes{job=~\"node|aws-node\",environment=~\"home|aws\"} / node_memory_MemTotal_bytes{job=~\"node|aws-node\",environment=~\"home|aws\"})) and on(environment,node) (max by(environment,node)(up{job=~\"node|aws-node\",environment=~\"home|aws\"}) == 1)"
+              },
+              "relativeTimeRange": {
+                "to": 0,
+                "from": 120
+              },
+              "refId": "A",
+              "datasourceUid": "fg3no3gqc5on4e"
+            },
+            {
+              "model": {
+                "expression": "$A >= 60",
+                "refId": "B",
+                "datasource": {
+                  "uid": "__expr__",
+                  "type": "__expr__"
+                },
+                "type": "math"
+              },
+              "relativeTimeRange": {
+                "to": 0,
+                "from": 0
+              },
+              "refId": "B",
+              "datasourceUid": "__expr__"
+            }
+          ],
+          "execErrState": "Error",
+          "noDataState": "OK"
+        },
+        {
+          "for": "60s",
+          "title": "디스크 60% 이상",
+          "isPaused": false,
+          "labels": {
+            "kind": "resource",
+            "severity": "warning",
+            "project": "metaverse"
+          },
+          "annotations": {
+            "summary": "루트 디스크 사용률이 60% 이상으로 1분 지속"
+          },
+          "condition": "B",
+          "uid": "metaverse-disk-high",
+          "data": [
+            {
+              "model": {
+                "instant": true,
+                "intervalMs": 10000,
+                "maxDataPoints": 43200,
+                "datasource": {
+                  "uid": "fg3no3gqc5on4e",
+                  "type": "prometheus"
+                },
+                "range": false,
+                "refId": "A",
+                "expr": "max by(environment,node)(100 * (1 - node_filesystem_avail_bytes{job=~\"node|aws-node\",environment=~\"home|aws\",mountpoint=\"/\",fstype!~\"tmpfs|devtmpfs|overlay|squashfs\"} / node_filesystem_size_bytes{job=~\"node|aws-node\",environment=~\"home|aws\",mountpoint=\"/\",fstype!~\"tmpfs|devtmpfs|overlay|squashfs\"})) and on(environment,node) (max by(environment,node)(up{job=~\"node|aws-node\",environment=~\"home|aws\"}) == 1)"
+              },
+              "relativeTimeRange": {
+                "to": 0,
+                "from": 120
+              },
+              "refId": "A",
+              "datasourceUid": "fg3no3gqc5on4e"
+            },
+            {
+              "model": {
+                "expression": "$A >= 60",
+                "refId": "B",
+                "datasource": {
+                  "uid": "__expr__",
+                  "type": "__expr__"
+                },
+                "type": "math"
+              },
+              "relativeTimeRange": {
+                "to": 0,
+                "from": 0
+              },
+              "refId": "B",
+              "datasourceUid": "__expr__"
+            }
+          ],
+          "execErrState": "Error",
+          "noDataState": "OK"
+        },
+        {
+          "for": "60s",
+          "title": "홈서버 지표 수집 실패",
+          "isPaused": false,
+          "labels": {
+            "kind": "availability",
+            "severity": "warning",
+            "project": "metaverse"
+          },
+          "annotations": {
+            "summary": "홈서버 지표 수집 실패가 1분 지속. 서버 전원 종료를 확정하는 알림은 아닙니다."
+          },
+          "condition": "B",
+          "uid": "metaverse-home-unreachable",
+          "data": [
+            {
+              "model": {
+                "instant": true,
+                "intervalMs": 10000,
+                "maxDataPoints": 43200,
+                "datasource": {
+                  "uid": "fg3no3gqc5on4e",
+                  "type": "prometheus"
+                },
+                "range": false,
+                "refId": "A",
+                "expr": "min by(environment,node)(up{environment=\"home\",job=~\"node|home-process\"})"
+              },
+              "relativeTimeRange": {
+                "to": 0,
+                "from": 120
+              },
+              "refId": "A",
+              "datasourceUid": "fg3no3gqc5on4e"
+            },
+            {
+              "model": {
+                "expression": "$A < 1",
+                "refId": "B",
+                "datasource": {
+                  "uid": "__expr__",
+                  "type": "__expr__"
+                },
+                "type": "math"
+              },
+              "relativeTimeRange": {
+                "to": 0,
+                "from": 0
+              },
+              "refId": "B",
+              "datasourceUid": "__expr__"
+            }
+          ],
+          "execErrState": "Error",
+          "noDataState": "Alerting"
+        },
+        {
+          "for": "300s",
+          "title": "AWS 지표 수집 실패",
+          "isPaused": true,
+          "labels": {
+            "kind": "availability",
+            "severity": "warning",
+            "project": "metaverse"
+          },
+          "annotations": {
+            "summary": "AWS 지표 수집 실패가 5분 지속. 중계 경로 또는 exporter 상태를 확인하세요."
+          },
+          "condition": "B",
+          "uid": "metaverse-aws-unreachable",
+          "data": [
+            {
+              "model": {
+                "instant": true,
+                "intervalMs": 10000,
+                "maxDataPoints": 43200,
+                "datasource": {
+                  "uid": "fg3no3gqc5on4e",
+                  "type": "prometheus"
+                },
+                "range": false,
+                "refId": "A",
+                "expr": "min by(environment,node)(up{environment=\"aws\",job=~\"aws-node|aws-kubelet|aws-kube-state|node\"})"
+              },
+              "relativeTimeRange": {
+                "to": 0,
+                "from": 120
+              },
+              "refId": "A",
+              "datasourceUid": "fg3no3gqc5on4e"
+            },
+            {
+              "model": {
+                "expression": "$A < 1",
+                "refId": "B",
+                "datasource": {
+                  "uid": "__expr__",
+                  "type": "__expr__"
+                },
+                "type": "math"
+              },
+              "relativeTimeRange": {
+                "to": 0,
+                "from": 0
+              },
+              "refId": "B",
+              "datasourceUid": "__expr__"
+            }
+          ],
+          "execErrState": "Error",
+          "noDataState": "Alerting"
+        }
+      ],
+      "orgId": 1,
+      "folder": "Metaverse Alerts"
+    }
+  ],
+  "contactPoints": [
+    {
+      "name": "metaverse-local-relay",
+      "orgId": 1,
+      "receivers": [
+        {
+          "settings": {
+            "httpMethod": "POST",
+            "maxAlerts": "100",
+            "authorization_scheme": "Bearer",
+            "authorization_credentials": "REPLACE_LOCAL_RELAY_TOKEN",
+            "url": "http://127.0.0.1:9188/grafana"
+          },
+          "type": "webhook",
+          "disableResolveMessage": false,
+          "uid": "metaverse-local-relay"
+        }
+      ]
+    }
+  ],
+  "policies": [
+    {
+      "routes": [
+        {
+          "receiver": "metaverse-local-relay",
+          "group_wait": "0s",
+          "repeat_interval": "10m",
+          "group_by": [
+            "grafana_folder",
+            "alertname",
+            "environment",
+            "node"
+          ],
+          "object_matchers": [
+            [
+              "project",
+              "=",
+              "metaverse"
+            ]
+          ],
+          "group_interval": "10s"
+        }
+      ],
+      "receiver": "empty",
+      "orgId": 1,
+      "group_by": [
+        "grafana_folder",
+        "alertname"
+      ]
+    }
+  ],
+  "apiVersion": 1
+}

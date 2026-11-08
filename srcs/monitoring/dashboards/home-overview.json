@@ -1,0 +1,1683 @@
+{
+  "id": null,
+  "uid": "metaverse-home-overview",
+  "title": "홈서버 한눈에 보기",
+  "description": "홈서버 8대 WSL 자원 요약. 서버 카드 클릭으로 Node Exporter Full 상세 화면으로 이동.",
+  "tags": [
+    "metaverse",
+    "home",
+    "overview"
+  ],
+  "timezone": "browser",
+  "schemaVersion": 41,
+  "version": 1,
+  "refresh": "10s",
+  "time": {
+    "from": "now-30m",
+    "to": "now"
+  },
+  "timepicker": {
+    "refresh_intervals": [
+      "10s",
+      "30s",
+      "1m",
+      "5m"
+    ]
+  },
+  "editable": true,
+  "panels": [
+    {
+      "id": 1,
+      "title": "수집 정상",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "fg3no3gqc5on4e"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 6,
+        "h": 3
+      },
+      "targets": [
+        {
+          "expr": "sum(up{job=\"node\",environment=\"home\"} == bool 1) or vector(0)",
+          "legendFormat": "수집 정상",
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "fg3no3gqc5on4e"
+          },
+          "instant": true,
+          "range": false,
+          "format": "time_series"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 0,
+          "min": 0,
+          "max": 100,
+          "noValue": "수집 없음",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 1
+              },
+              {
+                "color": "green",
+                "value": 8
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": ""
+        },
+        "orientation": "vertical",
+        "textMode": "value",
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "wideLayout": true,
+        "text": {
+          "titleSize": 14,
+          "valueSize": 26
+        }
+      },
+      "description": "예정된 홈서버 8대의 node_exporter 수집 상태. 애플리케이션 정상 여부와는 다릅니다."
+    },
+    {
+      "id": 2,
+      "title": "중단 · 미수집",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "fg3no3gqc5on4e"
+      },
+      "gridPos": {
+        "x": 6,
+        "y": 0,
+        "w": 6,
+        "h": 3
+      },
+      "targets": [
+        {
+          "expr": "clamp_min(8 - (sum(up{job=\"node\",environment=\"home\"} == bool 1) or vector(0)),0)",
+          "legendFormat": "중단 · 미수집",
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "fg3no3gqc5on4e"
+          },
+          "instant": true,
+          "range": false,
+          "format": "time_series"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 0,
+          "min": 0,
+          "max": 100,
+          "noValue": "수집 없음",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 1
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": ""
+        },
+        "orientation": "vertical",
+        "textMode": "value",
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "wideLayout": true,
+        "text": {
+          "titleSize": 14,
+          "valueSize": 26
+        }
+      },
+      "description": "예정된 홈서버 8대의 node_exporter 수집 상태. 애플리케이션 정상 여부와는 다릅니다."
+    },
+    {
+      "id": 3,
+      "title": "평균 CPU",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "fg3no3gqc5on4e"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 6,
+        "h": 3
+      },
+      "targets": [
+        {
+          "expr": "avg((100 * (1-avg by(instance)(rate(node_cpu_seconds_total{job=\"node\",environment=\"home\",mode=\"idle\"}[5m])))) and on(instance) (up{job=\"node\",environment=\"home\"} == 1))",
+          "legendFormat": "평균 CPU",
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "fg3no3gqc5on4e"
+          },
+          "instant": true,
+          "range": false,
+          "format": "time_series"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "decimals": 1,
+          "min": 0,
+          "max": 100,
+          "noValue": "수집 없음",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 40
+              },
+              {
+                "color": "red",
+                "value": 60
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": ""
+        },
+        "orientation": "vertical",
+        "textMode": "value",
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "wideLayout": true,
+        "text": {
+          "titleSize": 14,
+          "valueSize": 26
+        }
+      },
+      "description": "현재 수집 가능한 WSL 노드의 사용률을 동일 가중치로 평균합니다."
+    },
+    {
+      "id": 4,
+      "title": "평균 메모리",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "fg3no3gqc5on4e"
+      },
+      "gridPos": {
+        "x": 18,
+        "y": 0,
+        "w": 6,
+        "h": 3
+      },
+      "targets": [
+        {
+          "expr": "avg((100 * (1-node_memory_MemAvailable_bytes{job=\"node\",environment=\"home\"}/node_memory_MemTotal_bytes{job=\"node\",environment=\"home\"})) and on(instance) (up{job=\"node\",environment=\"home\"} == 1))",
+          "legendFormat": "평균 메모리",
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "fg3no3gqc5on4e"
+          },
+          "instant": true,
+          "range": false,
+          "format": "time_series"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "decimals": 1,
+          "min": 0,
+          "max": 100,
+          "noValue": "수집 없음",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 40
+              },
+              {
+                "color": "red",
+                "value": 60
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": ""
+        },
+        "orientation": "vertical",
+        "textMode": "value",
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "wideLayout": true,
+        "text": {
+          "titleSize": 14,
+          "valueSize": 26
+        }
+      },
+      "description": "현재 수집 가능한 WSL 노드의 사용률을 동일 가중치로 평균합니다."
+    },
+    {
+      "id": 10,
+      "title": "이동 서버 · 199",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "fg3no3gqc5on4e"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 3,
+        "w": 6,
+        "h": 5
+      },
+      "targets": [
+        {
+          "expr": "max(up{job=\"node\",environment=\"home\",node=\"home-199\"}) or vector(-1)",
+          "legendFormat": "상태",
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "fg3no3gqc5on4e"
+          },
+          "instant": true,
+          "range": false,
+          "format": "time_series"
+        },
+        {
+          "expr": "clamp_min(((100*(1-avg by(instance)(rate(node_cpu_seconds_total{job=\"node\",environment=\"home\",node=\"home-199\",mode=\"idle\"}[5m])))) and on(instance) (up{job=\"node\",environment=\"home\",node=\"home-199\"} == 1)),0)",
+          "legendFormat": "CPU",
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "fg3no3gqc5on4e"
+          },
+          "instant": true,
+          "range": false,
+          "format": "time_series"
+        },
+        {
+          "expr": "(100*(1-node_memory_MemAvailable_bytes{job=\"node\",environment=\"home\",node=\"home-199\"}/node_memory_MemTotal_bytes{job=\"node\",environment=\"home\",node=\"home-199\"})) and on(instance) (up{job=\"node\",environment=\"home\",node=\"home-199\"} == 1)",
+          "legendFormat": "메모리",
+          "refId": "C",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "fg3no3gqc5on4e"
+          },
+          "instant": true,
+          "range": false,
+          "format": "time_series"
+        },
+        {
+          "expr": "(100*(1-node_filesystem_avail_bytes{job=\"node\",environment=\"home\",node=\"home-199\",mountpoint=\"/\",fstype!=\"rootfs\"}/node_filesystem_size_bytes{job=\"node\",environment=\"home\",node=\"home-199\",mountpoint=\"/\",fstype!=\"rootfs\"})) and on(instance) (up{job=\"node\",environment=\"home\",node=\"home-199\"} == 1)",
+          "legendFormat": "디스크",
+          "refId": "D",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "fg3no3gqc5on4e"
+          },
+          "instant": true,
+          "range": false,
+          "format": "time_series"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "decimals": 1,
+          "min": 0,
+          "max": 100,
+          "noValue": "수집 없음",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 40
+              },
+              {
+                "color": "red",
+                "value": 60
+              }
+            ]
+          },
+          "links": [
+            {
+              "title": "이 서버 상세 보기",
+              "url": "/d/metaverse-host-detail?var-node=home-199&from=now-30m&to=now&refresh=10s",
+              "targetBlank": false,
+              "oneClick": true
+            }
+          ]
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "상태"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "none"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "0": {
+                        "text": "DOWN",
+                        "color": "red",
+                        "index": 1
+                      },
+                      "1": {
+                        "text": "UP",
+                        "color": "green",
+                        "index": 2
+                      },
+                      "-1": {
+                        "text": "수집 없음",
+                        "color": "gray",
+                        "index": 0
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": ""
+        },
+        "orientation": "vertical",
+        "textMode": "value_and_name",
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "wideLayout": true,
+        "text": {
+          "titleSize": 14,
+          "valueSize": 22
+        }
+      },
+      "description": "이동 서버 / 192.168.0.199. WSL 지표이며 Windows 전체 사용량이 아닙니다. 카드 안의 상태나 수치를 클릭하면 이 서버의 상세 화면으로 이동합니다."
+    },
+    {
+      "id": 11,
+      "title": "서비스 서버 · 200",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "fg3no3gqc5on4e"
+      },
+      "gridPos": {
+        "x": 6,
+        "y": 3,
+        "w": 6,
+        "h": 5
+      },
+      "targets": [
+        {
+          "expr": "max(up{job=\"node\",environment=\"home\",node=\"home-200\"}) or vector(-1)",
+          "legendFormat": "상태",
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "fg3no3gqc5on4e"
+          },
+          "instant": true,
+          "range": false,
+          "format": "time_series"
+        },
+        {
+          "expr": "clamp_min(((100*(1-avg by(instance)(rate(node_cpu_seconds_total{job=\"node\",environment=\"home\",node=\"home-200\",mode=\"idle\"}[5m])))) and on(instance) (up{job=\"node\",environment=\"home\",node=\"home-200\"} == 1)),0)",
+          "legendFormat": "CPU",
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "fg3no3gqc5on4e"
+          },
+          "instant": true,
+          "range": false,
+          "format": "time_series"
+        },
+        {
+          "expr": "(100*(1-node_memory_MemAvailable_bytes{job=\"node\",environment=\"home\",node=\"home-200\"}/node_memory_MemTotal_bytes{job=\"node\",environment=\"home\",node=\"home-200\"})) and on(instance) (up{job=\"node\",environment=\"home\",node=\"home-200\"} == 1)",
+          "legendFormat": "메모리",
+          "refId": "C",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "fg3no3gqc5on4e"
+          },
+          "instant": true,
+          "range": false,
+          "format": "time_series"
+        },
+        {
+          "expr": "(100*(1-node_filesystem_avail_bytes{job=\"node\",environment=\"home\",node=\"home-200\",mountpoint=\"/\",fstype!=\"rootfs\"}/node_filesystem_size_bytes{job=\"node\",environment=\"home\",node=\"home-200\",mountpoint=\"/\",fstype!=\"rootfs\"})) and on(instance) (up{job=\"node\",environment=\"home\",node=\"home-200\"} == 1)",
+          "legendFormat": "디스크",
+          "refId": "D",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "fg3no3gqc5on4e"
+          },
+          "instant": true,
+          "range": false,
+          "format": "time_series"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "decimals": 1,
+          "min": 0,
+          "max": 100,
+          "noValue": "수집 없음",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 40
+              },
+              {
+                "color": "red",
+                "value": 60
+              }
+            ]
+          },
+          "links": [
+            {
+              "title": "이 서버 상세 보기",
+              "url": "/d/metaverse-host-detail?var-node=home-200&from=now-30m&to=now&refresh=10s",
+              "targetBlank": false,
+              "oneClick": true
+            }
+          ]
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "상태"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "none"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "0": {
+                        "text": "DOWN",
+                        "color": "red",
+                        "index": 1
+                      },
+                      "1": {
+                        "text": "UP",
+                        "color": "green",
+                        "index": 2
+                      },
+                      "-1": {
+                        "text": "수집 없음",
+                        "color": "gray",
+                        "index": 0
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": ""
+        },
+        "orientation": "vertical",
+        "textMode": "value_and_name",
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "wideLayout": true,
+        "text": {
+          "titleSize": 14,
+          "valueSize": 22
+        }
+      },
+      "description": "서비스 서버 / 192.168.0.200. WSL 지표이며 Windows 전체 사용량이 아닙니다. 카드 안의 상태나 수치를 클릭하면 이 서버의 상세 화면으로 이동합니다."
+    },
+    {
+      "id": 12,
+      "title": "광고 서버 · 204",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "fg3no3gqc5on4e"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 3,
+        "w": 6,
+        "h": 5
+      },
+      "targets": [
+        {
+          "expr": "max(up{job=\"node\",environment=\"home\",node=\"home-204\"}) or vector(-1)",
+          "legendFormat": "상태",
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "fg3no3gqc5on4e"
+          },
+          "instant": true,
+          "range": false,
+          "format": "time_series"
+        },
+        {
+          "expr": "clamp_min(((100*(1-avg by(instance)(rate(node_cpu_seconds_total{job=\"node\",environment=\"home\",node=\"home-204\",mode=\"idle\"}[5m])))) and on(instance) (up{job=\"node\",environment=\"home\",node=\"home-204\"} == 1)),0)",
+          "legendFormat": "CPU",
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "fg3no3gqc5on4e"
+          },
+          "instant": true,
+          "range": false,
+          "format": "time_series"
+        },
+        {
+          "expr": "(100*(1-node_memory_MemAvailable_bytes{job=\"node\",environment=\"home\",node=\"home-204\"}/node_memory_MemTotal_bytes{job=\"node\",environment=\"home\",node=\"home-204\"})) and on(instance) (up{job=\"node\",environment=\"home\",node=\"home-204\"} == 1)",
+          "legendFormat": "메모리",
+          "refId": "C",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "fg3no3gqc5on4e"
+          },
+          "instant": true,
+          "range": false,
+          "format": "time_series"
+        },
+        {
+          "expr": "(100*(1-node_filesystem_avail_bytes{job=\"node\",environment=\"home\",node=\"home-204\",mountpoint=\"/\",fstype!=\"rootfs\"}/node_filesystem_size_bytes{job=\"node\",environment=\"home\",node=\"home-204\",mountpoint=\"/\",fstype!=\"rootfs\"})) and on(instance) (up{job=\"node\",environment=\"home\",node=\"home-204\"} == 1)",
+          "legendFormat": "디스크",
+          "refId": "D",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "fg3no3gqc5on4e"
+          },
+          "instant": true,
+          "range": false,
+          "format": "time_series"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "decimals": 1,
+          "min": 0,
+          "max": 100,
+          "noValue": "수집 없음",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 40
+              },
+              {
+                "color": "red",
+                "value": 60
+              }
+            ]
+          },
+          "links": [
+            {
+              "title": "이 서버 상세 보기",
+              "url": "/d/metaverse-host-detail?var-node=home-204&from=now-30m&to=now&refresh=10s",
+              "targetBlank": false,
+              "oneClick": true
+            }
+          ]
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "상태"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "none"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "0": {
+                        "text": "DOWN",
+                        "color": "red",
+                        "index": 1
+                      },
+                      "1": {
+                        "text": "UP",
+                        "color": "green",
+                        "index": 2
+                      },
+                      "-1": {
+                        "text": "수집 없음",
+                        "color": "gray",
+                        "index": 0
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": ""
+        },
+        "orientation": "vertical",
+        "textMode": "value_and_name",
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "wideLayout": true,
+        "text": {
+          "titleSize": 14,
+          "valueSize": 22
+        }
+      },
+      "description": "광고 서버 / 192.168.0.204. WSL 지표이며 Windows 전체 사용량이 아닙니다. 카드 안의 상태나 수치를 클릭하면 이 서버의 상세 화면으로 이동합니다."
+    },
+    {
+      "id": 13,
+      "title": "포인트 동기화 · 205",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "fg3no3gqc5on4e"
+      },
+      "gridPos": {
+        "x": 18,
+        "y": 3,
+        "w": 6,
+        "h": 5
+      },
+      "targets": [
+        {
+          "expr": "max(up{job=\"node\",environment=\"home\",node=\"home-205\"}) or vector(-1)",
+          "legendFormat": "상태",
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "fg3no3gqc5on4e"
+          },
+          "instant": true,
+          "range": false,
+          "format": "time_series"
+        },
+        {
+          "expr": "clamp_min(((100*(1-avg by(instance)(rate(node_cpu_seconds_total{job=\"node\",environment=\"home\",node=\"home-205\",mode=\"idle\"}[5m])))) and on(instance) (up{job=\"node\",environment=\"home\",node=\"home-205\"} == 1)),0)",
+          "legendFormat": "CPU",
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "fg3no3gqc5on4e"
+          },
+          "instant": true,
+          "range": false,
+          "format": "time_series"
+        },
+        {
+          "expr": "(100*(1-node_memory_MemAvailable_bytes{job=\"node\",environment=\"home\",node=\"home-205\"}/node_memory_MemTotal_bytes{job=\"node\",environment=\"home\",node=\"home-205\"})) and on(instance) (up{job=\"node\",environment=\"home\",node=\"home-205\"} == 1)",
+          "legendFormat": "메모리",
+          "refId": "C",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "fg3no3gqc5on4e"
+          },
+          "instant": true,
+          "range": false,
+          "format": "time_series"
+        },
+        {
+          "expr": "(100*(1-node_filesystem_avail_bytes{job=\"node\",environment=\"home\",node=\"home-205\",mountpoint=\"/\",fstype!=\"rootfs\"}/node_filesystem_size_bytes{job=\"node\",environment=\"home\",node=\"home-205\",mountpoint=\"/\",fstype!=\"rootfs\"})) and on(instance) (up{job=\"node\",environment=\"home\",node=\"home-205\"} == 1)",
+          "legendFormat": "디스크",
+          "refId": "D",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "fg3no3gqc5on4e"
+          },
+          "instant": true,
+          "range": false,
+          "format": "time_series"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "decimals": 1,
+          "min": 0,
+          "max": 100,
+          "noValue": "수집 없음",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 40
+              },
+              {
+                "color": "red",
+                "value": 60
+              }
+            ]
+          },
+          "links": [
+            {
+              "title": "이 서버 상세 보기",
+              "url": "/d/metaverse-host-detail?var-node=home-205&from=now-30m&to=now&refresh=10s",
+              "targetBlank": false,
+              "oneClick": true
+            }
+          ]
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "상태"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "none"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "0": {
+                        "text": "DOWN",
+                        "color": "red",
+                        "index": 1
+                      },
+                      "1": {
+                        "text": "UP",
+                        "color": "green",
+                        "index": 2
+                      },
+                      "-1": {
+                        "text": "수집 없음",
+                        "color": "gray",
+                        "index": 0
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": ""
+        },
+        "orientation": "vertical",
+        "textMode": "value_and_name",
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "wideLayout": true,
+        "text": {
+          "titleSize": 14,
+          "valueSize": 22
+        }
+      },
+      "description": "포인트 동기화 / 192.168.0.205. WSL 지표이며 Windows 전체 사용량이 아닙니다. 카드 안의 상태나 수치를 클릭하면 이 서버의 상세 화면으로 이동합니다."
+    },
+    {
+      "id": 14,
+      "title": "Kafka·PostgreSQL · 201",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "fg3no3gqc5on4e"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 8,
+        "w": 6,
+        "h": 5
+      },
+      "targets": [
+        {
+          "expr": "max(up{job=\"node\",environment=\"home\",node=\"home-201\"}) or vector(-1)",
+          "legendFormat": "상태",
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "fg3no3gqc5on4e"
+          },
+          "instant": true,
+          "range": false,
+          "format": "time_series"
+        },
+        {
+          "expr": "clamp_min(((100*(1-avg by(instance)(rate(node_cpu_seconds_total{job=\"node\",environment=\"home\",node=\"home-201\",mode=\"idle\"}[5m])))) and on(instance) (up{job=\"node\",environment=\"home\",node=\"home-201\"} == 1)),0)",
+          "legendFormat": "CPU",
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "fg3no3gqc5on4e"
+          },
+          "instant": true,
+          "range": false,
+          "format": "time_series"
+        },
+        {
+          "expr": "(100*(1-node_memory_MemAvailable_bytes{job=\"node\",environment=\"home\",node=\"home-201\"}/node_memory_MemTotal_bytes{job=\"node\",environment=\"home\",node=\"home-201\"})) and on(instance) (up{job=\"node\",environment=\"home\",node=\"home-201\"} == 1)",
+          "legendFormat": "메모리",
+          "refId": "C",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "fg3no3gqc5on4e"
+          },
+          "instant": true,
+          "range": false,
+          "format": "time_series"
+        },
+        {
+          "expr": "(100*(1-node_filesystem_avail_bytes{job=\"node\",environment=\"home\",node=\"home-201\",mountpoint=\"/\",fstype!=\"rootfs\"}/node_filesystem_size_bytes{job=\"node\",environment=\"home\",node=\"home-201\",mountpoint=\"/\",fstype!=\"rootfs\"})) and on(instance) (up{job=\"node\",environment=\"home\",node=\"home-201\"} == 1)",
+          "legendFormat": "디스크",
+          "refId": "D",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "fg3no3gqc5on4e"
+          },
+          "instant": true,
+          "range": false,
+          "format": "time_series"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "decimals": 1,
+          "min": 0,
+          "max": 100,
+          "noValue": "수집 없음",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 40
+              },
+              {
+                "color": "red",
+                "value": 60
+              }
+            ]
+          },
+          "links": [
+            {
+              "title": "Kafka / PostgreSQL 보기",
+              "url": "/d/metaverse-node-services?var-node=home-201&from=now-30m&to=now&refresh=10s",
+              "targetBlank": false,
+              "oneClick": true
+            }
+          ]
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "상태"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "none"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "0": {
+                        "text": "DOWN",
+                        "color": "red",
+                        "index": 1
+                      },
+                      "1": {
+                        "text": "UP",
+                        "color": "green",
+                        "index": 2
+                      },
+                      "-1": {
+                        "text": "수집 없음",
+                        "color": "gray",
+                        "index": 0
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": ""
+        },
+        "orientation": "vertical",
+        "textMode": "value_and_name",
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "wideLayout": true,
+        "text": {
+          "titleSize": 14,
+          "valueSize": 22
+        }
+      },
+      "description": "Kafka·PostgreSQL / 192.168.0.201. WSL 지표이며 Windows 전체 사용량이 아닙니다. 카드 안의 상태나 수치를 클릭하면 이 서버의 상세 화면으로 이동합니다."
+    },
+    {
+      "id": 15,
+      "title": "Kafka·PostgreSQL · 202",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "fg3no3gqc5on4e"
+      },
+      "gridPos": {
+        "x": 6,
+        "y": 8,
+        "w": 6,
+        "h": 5
+      },
+      "targets": [
+        {
+          "expr": "max(up{job=\"node\",environment=\"home\",node=\"home-202\"}) or vector(-1)",
+          "legendFormat": "상태",
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "fg3no3gqc5on4e"
+          },
+          "instant": true,
+          "range": false,
+          "format": "time_series"
+        },
+        {
+          "expr": "clamp_min(((100*(1-avg by(instance)(rate(node_cpu_seconds_total{job=\"node\",environment=\"home\",node=\"home-202\",mode=\"idle\"}[5m])))) and on(instance) (up{job=\"node\",environment=\"home\",node=\"home-202\"} == 1)),0)",
+          "legendFormat": "CPU",
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "fg3no3gqc5on4e"
+          },
+          "instant": true,
+          "range": false,
+          "format": "time_series"
+        },
+        {
+          "expr": "(100*(1-node_memory_MemAvailable_bytes{job=\"node\",environment=\"home\",node=\"home-202\"}/node_memory_MemTotal_bytes{job=\"node\",environment=\"home\",node=\"home-202\"})) and on(instance) (up{job=\"node\",environment=\"home\",node=\"home-202\"} == 1)",
+          "legendFormat": "메모리",
+          "refId": "C",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "fg3no3gqc5on4e"
+          },
+          "instant": true,
+          "range": false,
+          "format": "time_series"
+        },
+        {
+          "expr": "(100*(1-node_filesystem_avail_bytes{job=\"node\",environment=\"home\",node=\"home-202\",mountpoint=\"/\",fstype!=\"rootfs\"}/node_filesystem_size_bytes{job=\"node\",environment=\"home\",node=\"home-202\",mountpoint=\"/\",fstype!=\"rootfs\"})) and on(instance) (up{job=\"node\",environment=\"home\",node=\"home-202\"} == 1)",
+          "legendFormat": "디스크",
+          "refId": "D",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "fg3no3gqc5on4e"
+          },
+          "instant": true,
+          "range": false,
+          "format": "time_series"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "decimals": 1,
+          "min": 0,
+          "max": 100,
+          "noValue": "수집 없음",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 40
+              },
+              {
+                "color": "red",
+                "value": 60
+              }
+            ]
+          },
+          "links": [
+            {
+              "title": "Kafka / PostgreSQL 보기",
+              "url": "/d/metaverse-node-services?var-node=home-202&from=now-30m&to=now&refresh=10s",
+              "targetBlank": false,
+              "oneClick": true
+            }
+          ]
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "상태"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "none"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "0": {
+                        "text": "DOWN",
+                        "color": "red",
+                        "index": 1
+                      },
+                      "1": {
+                        "text": "UP",
+                        "color": "green",
+                        "index": 2
+                      },
+                      "-1": {
+                        "text": "수집 없음",
+                        "color": "gray",
+                        "index": 0
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": ""
+        },
+        "orientation": "vertical",
+        "textMode": "value_and_name",
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "wideLayout": true,
+        "text": {
+          "titleSize": 14,
+          "valueSize": 22
+        }
+      },
+      "description": "Kafka·PostgreSQL / 192.168.0.202. WSL 지표이며 Windows 전체 사용량이 아닙니다. 카드 안의 상태나 수치를 클릭하면 이 서버의 상세 화면으로 이동합니다."
+    },
+    {
+      "id": 16,
+      "title": "Kafka·PostgreSQL · 203",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "fg3no3gqc5on4e"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 8,
+        "w": 6,
+        "h": 5
+      },
+      "targets": [
+        {
+          "expr": "max(up{job=\"node\",environment=\"home\",node=\"home-203\"}) or vector(-1)",
+          "legendFormat": "상태",
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "fg3no3gqc5on4e"
+          },
+          "instant": true,
+          "range": false,
+          "format": "time_series"
+        },
+        {
+          "expr": "clamp_min(((100*(1-avg by(instance)(rate(node_cpu_seconds_total{job=\"node\",environment=\"home\",node=\"home-203\",mode=\"idle\"}[5m])))) and on(instance) (up{job=\"node\",environment=\"home\",node=\"home-203\"} == 1)),0)",
+          "legendFormat": "CPU",
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "fg3no3gqc5on4e"
+          },
+          "instant": true,
+          "range": false,
+          "format": "time_series"
+        },
+        {
+          "expr": "(100*(1-node_memory_MemAvailable_bytes{job=\"node\",environment=\"home\",node=\"home-203\"}/node_memory_MemTotal_bytes{job=\"node\",environment=\"home\",node=\"home-203\"})) and on(instance) (up{job=\"node\",environment=\"home\",node=\"home-203\"} == 1)",
+          "legendFormat": "메모리",
+          "refId": "C",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "fg3no3gqc5on4e"
+          },
+          "instant": true,
+          "range": false,
+          "format": "time_series"
+        },
+        {
+          "expr": "(100*(1-node_filesystem_avail_bytes{job=\"node\",environment=\"home\",node=\"home-203\",mountpoint=\"/\",fstype!=\"rootfs\"}/node_filesystem_size_bytes{job=\"node\",environment=\"home\",node=\"home-203\",mountpoint=\"/\",fstype!=\"rootfs\"})) and on(instance) (up{job=\"node\",environment=\"home\",node=\"home-203\"} == 1)",
+          "legendFormat": "디스크",
+          "refId": "D",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "fg3no3gqc5on4e"
+          },
+          "instant": true,
+          "range": false,
+          "format": "time_series"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "decimals": 1,
+          "min": 0,
+          "max": 100,
+          "noValue": "수집 없음",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 40
+              },
+              {
+                "color": "red",
+                "value": 60
+              }
+            ]
+          },
+          "links": [
+            {
+              "title": "Kafka / PostgreSQL 보기",
+              "url": "/d/metaverse-node-services?var-node=home-203&from=now-30m&to=now&refresh=10s",
+              "targetBlank": false,
+              "oneClick": true
+            }
+          ]
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "상태"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "none"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "0": {
+                        "text": "DOWN",
+                        "color": "red",
+                        "index": 1
+                      },
+                      "1": {
+                        "text": "UP",
+                        "color": "green",
+                        "index": 2
+                      },
+                      "-1": {
+                        "text": "수집 없음",
+                        "color": "gray",
+                        "index": 0
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": ""
+        },
+        "orientation": "vertical",
+        "textMode": "value_and_name",
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "wideLayout": true,
+        "text": {
+          "titleSize": 14,
+          "valueSize": 22
+        }
+      },
+      "description": "Kafka·PostgreSQL / 192.168.0.203. WSL 지표이며 Windows 전체 사용량이 아닙니다. 카드 안의 상태나 수치를 클릭하면 이 서버의 상세 화면으로 이동합니다."
+    },
+    {
+      "id": 17,
+      "title": "모니터링 서버 · 206",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "fg3no3gqc5on4e"
+      },
+      "gridPos": {
+        "x": 18,
+        "y": 8,
+        "w": 6,
+        "h": 5
+      },
+      "targets": [
+        {
+          "expr": "max(up{job=\"node\",environment=\"home\",node=\"home-206\"}) or vector(-1)",
+          "legendFormat": "상태",
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "fg3no3gqc5on4e"
+          },
+          "instant": true,
+          "range": false,
+          "format": "time_series"
+        },
+        {
+          "expr": "clamp_min(((100*(1-avg by(instance)(rate(node_cpu_seconds_total{job=\"node\",environment=\"home\",node=\"home-206\",mode=\"idle\"}[5m])))) and on(instance) (up{job=\"node\",environment=\"home\",node=\"home-206\"} == 1)),0)",
+          "legendFormat": "CPU",
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "fg3no3gqc5on4e"
+          },
+          "instant": true,
+          "range": false,
+          "format": "time_series"
+        },
+        {
+          "expr": "(100*(1-node_memory_MemAvailable_bytes{job=\"node\",environment=\"home\",node=\"home-206\"}/node_memory_MemTotal_bytes{job=\"node\",environment=\"home\",node=\"home-206\"})) and on(instance) (up{job=\"node\",environment=\"home\",node=\"home-206\"} == 1)",
+          "legendFormat": "메모리",
+          "refId": "C",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "fg3no3gqc5on4e"
+          },
+          "instant": true,
+          "range": false,
+          "format": "time_series"
+        },
+        {
+          "expr": "(100*(1-node_filesystem_avail_bytes{job=\"node\",environment=\"home\",node=\"home-206\",mountpoint=\"/\",fstype!=\"rootfs\"}/node_filesystem_size_bytes{job=\"node\",environment=\"home\",node=\"home-206\",mountpoint=\"/\",fstype!=\"rootfs\"})) and on(instance) (up{job=\"node\",environment=\"home\",node=\"home-206\"} == 1)",
+          "legendFormat": "디스크",
+          "refId": "D",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "fg3no3gqc5on4e"
+          },
+          "instant": true,
+          "range": false,
+          "format": "time_series"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "decimals": 1,
+          "min": 0,
+          "max": 100,
+          "noValue": "수집 없음",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 40
+              },
+              {
+                "color": "red",
+                "value": 60
+              }
+            ]
+          },
+          "links": [
+            {
+              "title": "이 서버 상세 보기",
+              "url": "/d/metaverse-host-detail?var-node=home-206&from=now-30m&to=now&refresh=10s",
+              "targetBlank": false,
+              "oneClick": true
+            }
+          ]
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "상태"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "none"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "0": {
+                        "text": "DOWN",
+                        "color": "red",
+                        "index": 1
+                      },
+                      "1": {
+                        "text": "UP",
+                        "color": "green",
+                        "index": 2
+                      },
+                      "-1": {
+                        "text": "수집 없음",
+                        "color": "gray",
+                        "index": 0
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": ""
+        },
+        "orientation": "vertical",
+        "textMode": "value_and_name",
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "wideLayout": true,
+        "text": {
+          "titleSize": 14,
+          "valueSize": 22
+        }
+      },
+      "description": "모니터링 서버 / 192.168.0.206. WSL 지표이며 Windows 전체 사용량이 아닙니다. 카드 안의 상태나 수치를 클릭하면 이 서버의 상세 화면으로 이동합니다."
+    },
+    {
+      "id": 30,
+      "title": "사용 안내",
+      "type": "text",
+      "gridPos": {
+        "x": 0,
+        "y": 13,
+        "w": 24,
+        "h": 2
+      },
+      "options": {
+        "mode": "markdown",
+        "content": "**카드 안의 상태·수치 클릭 → 상세 화면** · 201~203은 Kafka / PostgreSQL 선택 · 10초 갱신 · 40%부터 노랑 / 60%부터 빨강 · WSL 자원 기준"
+      }
+    }
+  ],
+  "templating": {
+    "list": []
+  },
+  "annotations": {
+    "list": []
+  }
+}

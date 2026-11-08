@@ -1,0 +1,41 @@
+process_names:
+  - name: kafka
+    comm: [java]
+    cmdline: ['(^|\s)kafka\.Kafka(\s|$)']
+  - name: postgresql
+    comm: [postgres]
+  - name: kafka-connect
+    comm: [java]
+    cmdline: ['org\.apache\.kafka\.connect\.cli\.ConnectDistributed']
+  - name: patroni
+    comm: [patroni]
+  - name: etcd
+    comm: [etcd]
+  - name: haproxy
+    comm: [haproxy]
+  - name: nginx
+    comm: [nginx]
+  - name: redis
+    comm: [redis-server]
+  - name: django-asgi
+    cmdline: ['config\.[A-Za-z_]*asgi:application']
+  - name: campus-jobs
+    cmdline: ['manage\.py\s+campus_jobs(\s|$)']
+  - name: app-launcher
+    cmdline: ['deploy/onprem/run\.py(\s|$)']
+  - name: prometheus
+    comm: [prometheus]
+  - name: grafana
+    comm: [grafana]
+  - name: grafana-plugins
+    cmdline: ['(^|/)gpx_[^ /]+(\s|$)']
+  - name: alert-relay
+    cmdline: ['/opt/metaverse-alerts/relay\.py(\s|$)']
+  - name: node-exporter
+    comm: [prometheus-node]
+  - name: process-exporter
+    comm: [prometheus-proc]
+  - name: cloudflared
+    comm: [cloudflared]
+  - name: tailscale
+    comm: [tailscaled]
