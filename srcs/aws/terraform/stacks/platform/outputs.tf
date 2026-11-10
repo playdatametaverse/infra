@@ -62,16 +62,16 @@ output "postgresql_network" {
   }
 }
 output "future_worker_inputs" {
-  description = "Integration contract only: no Launch Template, ASG or autoscaler is created."
+  description = "Worker bootstrap inputs; optional launch templates and role ARNs are in the autoscaler output. No ASG or scaler process is created."
   value = { for key in local.worker_accounts : key => {
     account_id              = var.accounts[key].id
     subnet_id               = local.account_links[key].subnet_ids.private_primary
     subnet_cidr             = local.account_links[key].subnet_cidrs.private_primary
     security_group_id       = local.groups[key].worker
     ami_id                  = var.ami_id
-    instance_type           = "t3.large"
+    instance_type           = "t3.medium"
     root_gib                = var.root_volume_gib.worker
-    key_name                = "${var.name}-${key}"
+    key_name                = var.enable_autoscaler ? local.autoscaler_accounts[key].key_name : "${var.name}-${key}"
     ssh_port                = var.ports.ssh
     cpu_credits             = var.cpu_credits
     swap_enabled            = false
@@ -79,6 +79,6 @@ output "future_worker_inputs" {
     api_endpoint            = "${local.instances.control.private_ip}:${var.ports.api}"
     wireguard_required      = false
     kafka_bootstrap_servers = local.kafka_bootstrap_servers
-    tags                    = { Project = var.name, Role = "worker", Capacity = "dynamic", ManagedBy = "autoscaler" }
+    tags                    = { Project = var.name, Account = key, Role = "worker", Capacity = "dynamic", ManagedBy = "autoscaler" }
   } }
 }

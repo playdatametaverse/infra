@@ -2,12 +2,15 @@
 
 [통합 라우팅](../ROUTING-README.md) · [AWS 작업 안내](../../../srcs/aws/README.md) · [Terraform 검증](../../aws/terraform-validation.md) · [최초 가져오기 검증](../../aws/import-validation.md)
 
-소스 기준은 `srcs/aws/`, 대응 문서 기준은 `docs/conf-routing/aws/files/`다. 상대경로와 확장자를 유지하고 `.md`를 덧붙인다. 총 109개 소스와 문서가 1:1 대응한다. Ansible 접속 점검에 AWS WireGuard·Nginx·Kubernetes 구성·검증을 추가했으며 기존 공통 역할과 확장 참고 코드는 유지했다. [Ansible 재사용 검토](../../aws/ansible-reuse.md)를 참고한다.
+소스 기준은 `srcs/aws/`, 대응 문서 기준은 `docs/conf-routing/aws/files/`다. 상대경로와 확장자를 유지하고 `.md`를 덧붙인다. 총 112개 소스와 문서가 1:1 대응한다. Ansible 접속 점검에 AWS WireGuard·Nginx·Kubernetes 구성·검증을 추가했으며 기존 공통 역할과 확장 참고 코드는 유지했다. [Ansible 재사용 검토](../../aws/ansible-reuse.md)를 참고한다.
 
 이 목록은 특정 파일을 찾기 위한 색인이다. 일반적인 구성 확인은 [AWS 구성](../../aws/README.md), 배포 입력과 명령은 [Terraform 실행 안내](../../../srcs/aws/terraform/README.md)만 먼저 읽는다. 파일별 문서는 기존 프로젝트의 1:1 대응 규칙을 적용한 것이며, 각각 별도 실행 단계를 뜻하지 않는다.
 
 | 소스 | 대응 문서 | 역할 |
 | --- | --- | --- |
+| [terraform/modules/autoscaler-worker/main.tf](../../../srcs/aws/terraform/modules/autoscaler-worker/main.tf) | [문서](files/terraform/modules/autoscaler-worker/main.tf.md) | 추가 medium 워커용 사설 Launch Template·전용 공개키·IAM을 준비한다. EC2는 생성하지 않는다. |
+| [terraform/stacks/platform/autoscaler.tf](../../../srcs/aws/terraform/stacks/platform/autoscaler.tf) | [문서](files/terraform/stacks/platform/autoscaler.tf.md) | 선택 활성화 시 계정 3~5 템플릿, 마스터 역할/profile, 배스천 관리 경로와 출력 계약을 연결한다. |
+| [terraform/stacks/platform/tests/autoscaler-worker.tftest.hcl](../../../srcs/aws/terraform/stacks/platform/tests/autoscaler-worker.tftest.hcl) | [문서](files/terraform/stacks/platform/tests/autoscaler-worker.tftest.hcl.md) | Standard medium·사설망·루트 삭제·SSH·IAM 제한을 모의 검사한다. |
 | [ansible/monitoring.yml](../../../srcs/aws/ansible/monitoring.yml) | [문서](files/ansible/monitoring.yml.md) | preflight 후 bastion:nginx:kubernetes 전체에 node_exporter 역할을 적용한다. 예제 기준 기본 EC2 6대이며 선택 DB·홈서버는 제외한다. |
 | [ansible/verify-monitoring.yml](../../../srcs/aws/ansible/verify-monitoring.yml) | [문서](files/ansible/verify-monitoring.yml.md) | 서비스 자동 시작·실행 상태, 배스천에서 대상별 9105 지표 응답을 검사한다. hostvars로 대상 주소를 보존한다. CPU·메모리·루트 파일시스템·디스크 IO 샘플과 네 collector 성공을 요구한다. .206·HTTPS·Pod·재부팅은 검사하지 않는다. |
 | [ansible/inventory/group_vars/all/monitoring.yml](../../../srcs/aws/ansible/inventory/group_vars/all/monitoring.yml) | [문서](files/ansible/inventory/group_vars/all/monitoring.yml.md) | Terraform과 같은 9105와 배스천 loopback/나머지 노드 사설 IP 수신 주소를 정의한다. HTTPS 설정은 포함하지 않는다. |

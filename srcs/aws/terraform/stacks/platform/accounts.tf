@@ -32,6 +32,7 @@ module "account2" {
   ssh_port           = var.ports.ssh
   cpu_credits        = var.cpu_credits
   nodes              = local.node_specs["account-2"]
+  instance_profiles  = var.enable_autoscaler ? { control = aws_iam_instance_profile.autoscaler[0].name } : {}
   enable_s3_endpoint = true
   s3_bucket_arn      = module.data_lake.bucket_arn
 }

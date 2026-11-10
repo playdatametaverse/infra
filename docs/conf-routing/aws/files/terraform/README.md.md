@@ -15,3 +15,6 @@ run-platform.ps1의 통합 실행과 PlanOnly 사용법을 안내한다. 기본 
 [Terraform 검증 기록](../../../../aws/terraform-validation.md)을 따른다. 실제 AWS 적용·Ansible 실행·통신 성공을 증명하는 문서가 아니다.
 
 Kafka AWS 경로는 워커 사설 TCP → 배스천 Nginx stream → WireGuard → 홈서버 TCP 9094다. 워커 터널은 제거하고 배스천의 브로커별 19092·19093·19094를 사용한다. 최신 실행 조건과 검증 한계는 소스 README를 따른다.
+
+
+자동 확장 준비 절에 선택 활성화 입력, 전용 공개키, Standard medium 템플릿, 계정 간 IAM, 출력 계약, 아직 구현하지 않은 승인·한도·가입·축소와 동적 워커 선행 정리 절차를 설명한다.

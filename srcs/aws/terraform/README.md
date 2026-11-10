@@ -143,11 +143,28 @@ Terraform은 EC2·네트워크·디스크·SG·IAM·S3와 초기 SSH 수신 포�
 
 배스천 프록시를 필수 출구로 사용하지 않는다. 계정 2~5에는 NAT 1개씩, S3 Gateway Endpoint 1개씩을 둔다. S3 Endpoint 정책은 데이터 버킷으로 제한한다. 다른 S3 버킷에 의존하는 이미지 저장소를 채택할 경우 별도 허용 범위를 검토한다. 인터넷 TCP 80/443은 다운로드·STS·인증용으로 허용한다.
 
-## 나중에 자동 확장 연결
+## 자동 확장 준비 — Terraform 1단계
 
 platform의 future_worker_inputs는 계정 3~5의 subnet·SG·AMI·사양·키 이름·API·kafka_bootstrap_servers·wireguard_required=false·Standard·스왑 금지 요구를 제공한다. 추가 워커도 이 사설 서브넷과 worker SG를 사용한다. CNI/관리/Kafka 중계 SG는 워커 서브넷을 기준으로 허용하여 고정 노드 IP 변경에 종속되지 않는다.
 
-고정 노드는 Capacity=fixed / ManagedBy=terraform, 미래 확장 노드는 Capacity=dynamic / ManagedBy=autoscaler로 구분한다. 현재 Launch Template·ASG·스케일러 IAM·가입 user-data·자동 축소는 없다. 후속 구현에서 생성 → Ansible 설정 → 클러스터 Ready 및 Kafka 접속 확인 → cordon/drain → 종료를 연결하고 고정 노드를 제외해야 한다.
+고정 노드는 Capacity=fixed / ManagedBy=terraform, 확장 노드는 Capacity=dynamic / ManagedBy=autoscaler로 구분한다. 선택 입력으로 계정 3·4·5의 Launch Template·전용 SSH 공개키·IAM 역할, 계정 2 마스터의 instance profile, 마스터 → 배스천 SSH 27 규칙을 준비한다. 실제 추가 EC2·ASG·스케일러 프로세스는 생성하지 않는다.
+
+```hcl
+enable_autoscaler = true
+autoscaler_ssh_public_key = "ssh-ed25519 실제_전용_공개키 autoscaler-controller"
+```
+
+기본값은 false이므로 기존 tfvars에는 추가 권한이나 관리 경로를 적용하지 않는다. 위 공개키는 별도로 준비한 마스터 실행용 키의 공개 부분이며 개인키는 입력하지 않는다. 마스터의 개인키 배치와 배스천 authorized_keys 등록은 후속 Ansible에서 처리한다. 이번 단계만으로 새 워커 SSH·Kubernetes 가입이 완료되는 것은 아니다.
+
+템플릿은 t3.medium·Standard·기존 worker 사설 서브넷/SG·공인 IP 없음·암호화 gp3 루트 디스크(기본 50GiB)·종료 시 루트 삭제를 사용한다. AMI의 실제 root_device_name을 조회한다. 초기화는 기존과 같은 IPv4/IPv6 SSH 27 준비까지이며 join 토큰이나 애플리케이션 키를 포함하지 않는다.
+
+`terraform output -json autoscaler`는 계정별 역할 ARN·템플릿 ID·숫자 버전·태그·추가 한도 1대, 전체 추가 한도 3대와 고정 워커 ID를 제공한다. `future_worker_inputs`의 추가 워커 사양도 t3.medium으로 맞췄으며 기존 기본 워커 t3.large는 유지한다. 후속 실행기는 숫자 템플릿 버전을 사용하고 실행 인자로 사양·크레딧·디스크·네트워크·user-data를 덮어쓰지 않아야 한다.
+
+마스터 역할은 계정 3·4·5 전용 역할의 AssumeRole만 허용한다. 각 역할은 지정 템플릿/리소스로 t3.medium을 생성하고, Project·Account·Role·Capacity·ManagedBy 태그가 모두 일치하는 추가 워커만 종료할 수 있다. 기존 인스턴스 태그 변경·IAM PassRole·Launch Template 수정 권한은 주지 않는다. [AWS Launch Template 권한 예제](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/ExamplePolicies_EC2.html#iam-example-launch-templates)를 기준으로 작성했으며 실제 API 권한 검증은 후속 단계다.
+
+**한도·사용자 승인·사용률 판단·안전한 drain은 IAM이나 템플릿으로 보장되지 않는다.** 아직 스케일러·신규 워커 Ansible·metrics-server·Spark Dynamic Allocation은 구현하지 않았다. 이 준비만 적용하고 생성 API를 수동 반복 호출하는 방식으로 운영하지 않는다. 후속 구현에서 생성 중인 EC2까지 세고 승인·중복 방지 → 생성 → Ansible → 신규 노드 Ready 확인 → 승인·drain 성공 → 종료를 연결한다.
+
+확장 워커는 향후 스케일러가 만들므로 platform Terraform state의 EC2 목록에 들어가지 않는다. **platform destroy 전에 추가 워커를 모두 정리하고 EC2·루트 EBS 제거를 확인해야 한다.** 아직 자동 정리 스크립트는 없으며 네트워크를 먼저 삭제하지 않는다. 템플릿을 삭제하는 것만으로 해당 템플릿에서 만든 EC2가 삭제되지는 않는다.
 
 Standard에서 CPU 크레딧이 소진되면 사용률 기반 확장 판단도 영향을 받는다. 후속 스케일러는 CPU 임계값만이 아니라 Pending Pod·작업 적체·크레딧 상태를 함께 검토해야 한다.
 

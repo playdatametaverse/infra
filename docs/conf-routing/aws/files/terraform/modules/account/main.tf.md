@@ -13,3 +13,6 @@ Endpoint 정책은 기존 데이터 버킷 접근과 별도로 해당 리전의 
 출력: `vpc_id`, `subnet_ids`, `subnet_cidrs`, `route_table_ids`, `groups`, `instances`, `s3_prefix_list_id`, `nat_gateway_ids`.
 
 [Terraform 검증 기록](../../../../../../aws/terraform-validation.md)을 따른다. 실제 AWS 적용·Ansible 실행·통신 성공을 증명하는 문서가 아니다.
+
+
+선택 입력 `instance_profiles`(기본 빈 map)를 compute에 전달한다. platform은 확장 준비 활성 시 control에만 profile 이름을 넘기며 다른 노드는 그대로 유지한다.

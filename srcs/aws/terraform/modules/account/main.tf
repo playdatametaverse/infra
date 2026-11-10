@@ -19,6 +19,10 @@ variable "key_name" { type = string }
 variable "public_key" { type = string }
 variable "ssh_port" { type = number }
 variable "cpu_credits" { type = string }
+variable "instance_profiles" {
+  type    = map(string)
+  default = {}
+}
 variable "nodes" {
   type = map(object({
     role          = string
@@ -54,15 +58,16 @@ module "groups" {
   roles        = toset([for n in var.nodes : n.role])
 }
 module "compute" {
-  source      = "../compute"
-  name        = local.display_name
-  ami_id      = var.ami_id
-  key_name    = var.key_name
-  public_key  = var.public_key
-  ssh_port    = var.ssh_port
-  cpu_credits = var.cpu_credits
-  subnet_ids  = module.network.subnet_ids
-  sg_ids      = module.groups.ids
+  source            = "../compute"
+  name              = local.display_name
+  ami_id            = var.ami_id
+  key_name          = var.key_name
+  public_key        = var.public_key
+  ssh_port          = var.ssh_port
+  cpu_credits       = var.cpu_credits
+  instance_profiles = var.instance_profiles
+  subnet_ids        = module.network.subnet_ids
+  sg_ids            = module.groups.ids
   nodes = { for name, n in var.nodes : name => merge(n, {
     account     = var.account_key, az = "primary",
     subnet_tier = n.public_ip ? "public" : "private", data_disks = {}

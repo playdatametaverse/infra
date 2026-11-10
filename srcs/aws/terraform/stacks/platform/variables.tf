@@ -91,6 +91,20 @@ variable "kafka_proxy_ports" {
 }
 variable "generation" { type = string }
 variable "release" { type = string }
+variable "enable_autoscaler" {
+  description = "Prepare launch templates and controller IAM only; does not start the scaler or create extra EC2 instances."
+  type        = bool
+  default     = false
+}
+variable "autoscaler_ssh_public_key" {
+  description = "Dedicated controller SSH public key. Never put a private key in Terraform."
+  type        = string
+  default     = ""
+  validation {
+    condition     = !var.enable_autoscaler || can(regex("^ssh-ed25519 [A-Za-z0-9+/=]+( .*)?$", trimspace(var.autoscaler_ssh_public_key)))
+    error_message = "Enabling autoscaler preparation requires a dedicated ssh-ed25519 public key."
+  }
+}
 variable "ports" {
   description = "Project +5 convention; HTTP/HTTPS unchanged. Ansible must use these same values."
   type        = object({ ssh = number, api = number, kubelet = number, vxlan = number, wireguard = number, node_exporter = number })

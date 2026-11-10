@@ -77,7 +77,7 @@ Terraform의 기존 작업별 정책·OIDC 스택은 보존한다. 이번 수동
 
 모니터링의 최종 경로는 .206 Prometheus → HTTPS → 배스천 Nginx → EC2 지표다. Ansible monitoring.yml·verify-monitoring.yml은 기본 EC2 6대의 node_exporter 설치·자동 시작·배스천 경유 지표 검증을 제공한다. 배스천 loopback 및 나머지 사설 IP의 9105를 사용하고 기존 Terraform SG를 유지한다. HTTPS 중계·인증서·.206 수집·kubelet Pod 지표는 후속이며 실제 AWS 적용은 아직이다. [exporter 검증](node-exporter-validation.md)을 참고한다.
 
-자동 확장은 이번 범위에 없다. future_worker_inputs 출력으로 계정 3~5의 subnet·SG·AMI·사양·API·Kafka bootstrap 주소와 wireguard_required=false를 제공한다. 고정 노드와 미래 확장 노드의 관리 태그를 구분하고, 이후 Launch Template·가입·Ready 확인·안전한 축소를 연결한다. 추가 워커의 WireGuard 키나 피어 등록은 필요하지 않다.
+자동 확장의 Terraform 준비를 선택적으로 제공한다. enable_autoscaler=true와 전용 SSH 공개키를 입력하면 계정 3~5에 t3.medium Launch Template·전용 IAM 역할을 만들고 마스터에 역할을 연결한다. 실제 추가 EC2·스케일러·metrics-server·신규 가입·안전한 축소는 아직 구현하지 않았다. 기본값 false이며 기존 기본 워커는 t3.large다. future_worker_inputs는 추가 워커용 subnet·SG·AMI·사양·API·Kafka 주소와 wireguard_required=false를 제공한다. 추가 워커의 WireGuard 키나 피어 등록은 필요하지 않다. 입력·권한·삭제 순서는 [Terraform 안내](../../srcs/aws/terraform/README.md)의 자동 확장 준비 절을 따른다.
 
 ## 운영·비용
 

@@ -12,6 +12,7 @@ mock_provider "aws" {
 mock_provider "aws" {
   alias = "account2"
   mock_data "aws_region" { defaults = { region = "ap-northeast-2" } }
+  mock_resource "aws_iam_role" { defaults = { arn = "arn:aws:iam::222222222222:role/fixture" } }
   mock_resource "aws_s3_bucket" { defaults = { arn = "arn:aws:s3:::metaverse-fixture", id = "metaverse-fixture" } }
   mock_resource "aws_security_group" { defaults = { id = "sg-0123456789abcdef2" } }
   mock_resource "aws_instance" { defaults = { id = "i-0123456789abcdef2", private_ip = "10.82.10.10", availability_zone = "ap-northeast-2a" } }
@@ -23,6 +24,9 @@ mock_provider "aws" {
 mock_provider "aws" {
   alias = "account3"
   mock_data "aws_region" { defaults = { region = "ap-northeast-2" } }
+  mock_data "aws_ami" { defaults = { root_device_name = "/dev/sda1" } }
+  mock_resource "aws_iam_role" { defaults = { arn = "arn:aws:iam::333333333333:role/fixture" } }
+  mock_resource "aws_launch_template" { defaults = { id = "lt-0123456789abcdef0", arn = "arn:aws:ec2:ap-northeast-2:333333333333:launch-template/lt-0123456789abcdef0", latest_version = 1 } }
   mock_resource "aws_s3_bucket" { defaults = { arn = "arn:aws:s3:::metaverse-fixture", id = "metaverse-fixture" } }
   mock_resource "aws_security_group" { defaults = { id = "sg-0123456789abcdef3" } }
   mock_resource "aws_instance" { defaults = { id = "i-0123456789abcdef3", private_ip = "10.83.10.10", availability_zone = "ap-northeast-2a" } }
@@ -34,6 +38,9 @@ mock_provider "aws" {
 mock_provider "aws" {
   alias = "account4"
   mock_data "aws_region" { defaults = { region = "ap-northeast-2" } }
+  mock_data "aws_ami" { defaults = { root_device_name = "/dev/sda1" } }
+  mock_resource "aws_iam_role" { defaults = { arn = "arn:aws:iam::444444444444:role/fixture" } }
+  mock_resource "aws_launch_template" { defaults = { id = "lt-0123456789abcdef0", arn = "arn:aws:ec2:ap-northeast-2:444444444444:launch-template/lt-0123456789abcdef0", latest_version = 1 } }
   mock_resource "aws_s3_bucket" { defaults = { arn = "arn:aws:s3:::metaverse-fixture", id = "metaverse-fixture" } }
   mock_resource "aws_security_group" { defaults = { id = "sg-0123456789abcdef4" } }
   mock_resource "aws_instance" { defaults = { id = "i-0123456789abcdef4", private_ip = "10.84.10.10", availability_zone = "ap-northeast-2a" } }
@@ -45,6 +52,9 @@ mock_provider "aws" {
 mock_provider "aws" {
   alias = "account5"
   mock_data "aws_region" { defaults = { region = "ap-northeast-2" } }
+  mock_data "aws_ami" { defaults = { root_device_name = "/dev/sda1" } }
+  mock_resource "aws_iam_role" { defaults = { arn = "arn:aws:iam::555555555555:role/fixture" } }
+  mock_resource "aws_launch_template" { defaults = { id = "lt-0123456789abcdef0", arn = "arn:aws:ec2:ap-northeast-2:555555555555:launch-template/lt-0123456789abcdef0", latest_version = 1 } }
   mock_resource "aws_s3_bucket" { defaults = { arn = "arn:aws:s3:::metaverse-fixture", id = "metaverse-fixture" } }
   mock_resource "aws_security_group" { defaults = { id = "sg-0123456789abcdef5" } }
   mock_resource "aws_instance" { defaults = { id = "i-0123456789abcdef5", private_ip = "10.85.10.10", availability_zone = "ap-northeast-2a" } }
@@ -77,6 +87,10 @@ variables {
 
 run "fixed_capacity_and_permissions" {
   command = apply
+  assert {
+    condition     = !output.autoscaler.enabled && length(output.autoscaler.accounts) == 0 && length(aws_iam_instance_profile.autoscaler) == 0 && length(aws_vpc_security_group_ingress_rule.autoscaler_bastion) == 0
+    error_message = "Existing tfvars must not enable scaler IAM or management access."
+  }
   assert {
     condition     = length(output.inventory.nodes) == 6 && output.inventory.nodes.control.instance_type == "t3.2xlarge" && output.inventory.nodes.bastion.instance_type == "t3.small"
     error_message = "The platform must create only the agreed six fixed instances."
@@ -168,4 +182,32 @@ run "reject_public_web_clients" {
   command = plan
   variables { web_client_cidrs = ["0.0.0.0/0"] }
   expect_failures = [var.web_client_cidrs]
+}
+run "prepare_autoscaler_without_launching_workers" {
+  command = apply
+  variables {
+    enable_autoscaler         = true
+    autoscaler_ssh_public_key = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA dedicated-fixture"
+  }
+  assert {
+    condition     = length(output.inventory.nodes) == 6 && output.autoscaler.max_extra_workers == 3 && toset(keys(output.autoscaler.accounts)) == toset(["account-3", "account-4", "account-5"]) && alltrue([for account in values(output.autoscaler.accounts) : account.instance_type == "t3.medium" && account.max_extra_workers == 1 && account.launch_template_version == "1"])
+    error_message = "Prepare three templates only; keep six fixed instances."
+  }
+  assert {
+    condition     = aws_vpc_security_group_ingress_rule.autoscaler_bastion[0].cidr_ipv4 == local.control_cidr && aws_vpc_security_group_egress_rule.autoscaler_bastion[0].cidr_ipv4 == local.bastion_cidr && aws_vpc_security_group_ingress_rule.autoscaler_bastion[0].from_port == 27 && aws_vpc_security_group_egress_rule.autoscaler_bastion[0].to_port == 27
+    error_message = "Controller SSH must target the bastion, with /32 restrictions."
+  }
+  assert {
+    condition     = alltrue([for key, account in output.autoscaler.accounts : startswith(account.role_arn, "arn:aws:iam::${var.accounts[key].id}:")]) && length(distinct([for account in values(output.autoscaler.accounts) : account.role_arn])) == 3
+    error_message = "Each worker role must belong to its own account, not the controller account."
+  }
+  assert {
+    condition     = length(aws_iam_instance_profile.autoscaler) == 1 && jsondecode(aws_iam_role_policy.autoscaler[0].policy).Statement[0].Action == "sts:AssumeRole" && length(jsondecode(aws_iam_role_policy.autoscaler[0].policy).Statement[0].Resource) == 3 && alltrue([for account in values(output.future_worker_inputs) : endswith(account.key_name, "-autoscaler") && account.instance_type == "t3.medium"])
+    error_message = "Controller needs only the three worker roles and a dedicated worker SSH key."
+  }
+}
+run "reject_enabled_scaler_without_public_key" {
+  command = plan
+  variables { enable_autoscaler = true }
+  expect_failures = [var.autoscaler_ssh_public_key]
 }

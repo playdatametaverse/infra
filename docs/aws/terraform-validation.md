@@ -127,3 +127,23 @@ Terraform 완료를 사용자에게 보고한 뒤 멈추며, 이번 작업에서
 - 실제 로컬 인벤토리를 명시해 preflight.yml을 실행했고 6대 모두 ok=4, changed=0, unreachable=0, failed=0이었다. Ubuntu 24.04·Python·sudo 및 배스천 경유 SSH 27 접속을 확인했다. cloud-init status도 모두 done이며 errors와 recoverable_errors가 비어 있었다. cloud-init 조회는 읽기 전용 명령이지만 Ansible ad-hoc command 기본 출력에는 CHANGED로 표시된다.
 - 인벤토리 최초 점검 명령에서 WSL 설정 파일 지정이 전달되지 않아 대상 0개로 생략된 실행이 있었다. 성공으로 계산하지 않고 ANSIBLE_CONFIG와 인벤토리 절대경로를 명시해 다시 검사한 위 결과를 근거로 사용한다.
 - 원본 state·계정별 API 조회·plan 기록·갱신 전 인벤토리와 해석된 인벤토리는 Git 제외 srcs/aws/ansible/.local/deployment-audit-20261108/에 보관한다. 실제 IP·개인키는 Git에 추가하지 않는다. WireGuard handshake, Kafka listener·중계, 웹 서비스, Kubernetes 설치·Pod 통신·Spark/S3 데이터 처리는 이번 점검에서 실행하지 않았다.
+
+## 승인 기반 워커 확장 준비 — Terraform 1단계, 2026-11-08
+
+- 시작 기준: 전용 worktree의 infra;#6, HEAD d0f8034. 시작 시 tracked/untracked 변경 없음. 다른 worktree의 모니터링·PostgreSQL 변경은 수정하지 않았다.
+- 선택 입력 enable_autoscaler(기본 false), 전용 ed25519 공개키를 추가했다. 계정 3·4·5에 Standard t3.medium Launch Template·키페어·전용 IAM 역할, 계정 2 마스터에 역할/profile·AssumeRole 정책, 마스터↔배스천 SSH 27 송수신 규칙을 준비한다. 신규 EC2는 생성하지 않는다.
+- 원래 고정 EC2 6대, worker t3.large, VPC/NAT/피어링은 유지한다. 향후 워커 출력만 medium과 전용 키/역할/템플릿 숫자 버전에 맞췄다. 루트 EBS는 encrypted gp3·DeleteOnTermination=true다. 가입 토큰과 SSH 개인키는 Terraform에 넣지 않는다.
+- Terraform 1.17.1 / AWS provider 6.72.0에서 backend=false init, validate, fmt -check, AWS provider mock 9개 run(기존 6개 + 활성 구성·공개키 거부·템플릿/IAM 모듈 검사)이 통과했다. 실제 계정 호출·plan·apply·EC2 생성/종료는 하지 않았다. 모의 검증은 실제 IAM 평가 성공이나 서버 동작을 증명하지 않는다.
+- 첫 제한 실행 환경에서는 provider schema 응답이 없어 실패했다. 로컬 실행 권한으로 동일 validate/mock test를 다시 실행해 통과한 결과만 위 성공 근거로 기록한다. 독립 모듈의 readonly init은 lockfile 부재로 실패해, 해당 검사를 platform 테스트의 module 실행으로 통합했다.
+- 승인·동시 실행 잠금·계정별 추가 1대/전체 3대 제한·80%/3분 판단·20%/5분 축소·15분 생성 보호·drain·신규 노드 가입·metrics-server·Spark Dynamic Allocation은 후속 구현이다. 이번 한도 출력은 정책 입력값이며 IAM이 수량이나 사람 승인을 강제하는 것은 아니다.
+- 실제 적용 전 전용 키 준비, 실제 계정 plan과 IAM 권한 평가, 1대 생성→가입→Ready→안전한 정리 검증이 남아 있다. 후속 동적 인스턴스는 platform state 밖에서 생성되므로 platform destroy 전에 먼저 정리해야 한다.
+- 관련 README·파일별 라우팅을 갱신하고 AWS 소스 112개에 대응 문서 누락이 없는지 확인했다. 이번 변경은 HCL·Markdown이며 Python/PowerShell 소스 변경은 없다.
+
+## 로컬 Docker 재검증 — 2026-11-08
+
+- 사용자 요청에 따라 WSL Docker 29.9.2에서 hashicorp/terraform:1.17.1(linux_amd64)을 실행했다. 이미지 digest는 sha256:a5d5a5a892c98f60fcbfa81eac2a40fc19e7b3fa7719bccae10ff6111d22524a다.
+- Terraform 모듈의 .tf, platform의 .tf/잠금 파일, 합성 .tftest.hcl만 /tmp/metaverse-terraform-test.mNGIZY에 복사했다. AWS 인증정보·실제 tfvars·기존 state는 컨테이너에 전달하지 않았고 backend=false, AWS_EC2_METADATA_DISABLED=true로 실행했다.
+- 첫 readonly init 후 Linux provider 캐시 체크섬 오류로 validate/test가 실행되지 않았다. 임시 복사본에서 공식 레지스트리의 서명 검증을 거쳐 init을 실행하니 linux_amd64 h1 체크섬 한 개가 추가됐다. provider 6.72.0과 기존 h1/zh 값은 변하지 않았으며 해당 한 줄만 원본 잠금 파일에 반영했다.
+- 최종 컨테이너에서 init -backend=false -input=false -lockfile=readonly, fmt -check -recursive, validate, test를 순서대로 실행해 모두 종료 코드 0이었다. 결과는 9 passed, 0 failed다. 원본 잠금 파일과 검증한 복사본이 줄바꿈을 제외하고 동일함도 확인했다.
+- 검증 범위는 기본 6대 유지·확장 준비 활성/비활성·3계정 역할 연결·사설 SSH 경로·Standard medium·암호화 gp3/종료 시 삭제·IAM 정책 조건·잘못된 입력 거부다. 실제 AWS 권한 평가·EC2 생성/가입·부하 기반 증감은 검증하지 않았다.
+- 테스트 컨테이너는 --rm으로 제거됐고 기존 Spark 이미지/컨테이너는 변경하지 않았다. 받은 Terraform 이미지와 비밀값 없는 임시 입력 복사본은 남아 있다. 통합 라우팅 색인의 AWS 파일 수 누락도 109→112, 전체 254→257로 정정했다.
